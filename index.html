@@ -68,6 +68,10 @@ main{max-width:640px;margin:0 auto;padding:22px 16px calc(126px + env(safe-area-
 .group-heading span{color:var(--muted);font-size:.68rem;text-align:right}
 .toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .toggle{min-height:44px;border:1px solid #dceae4;background:#fff;border-radius:12px;padding:10px 8px;font-size:.8rem;font-weight:700;color:#49645d;cursor:pointer;transition:border-color .15s,background-color .15s}
+.radio-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.radio-option{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid #dceae4;background:#fff;border-radius:12px;padding:10px 12px;font-size:.82rem;font-weight:700;color:#49645d;cursor:pointer}
+.radio-option input{width:18px;height:18px;margin:0;accent-color:var(--green)}
+.radio-option input:checked + span{color:var(--green-dark)}
 .toggle:hover{border-color:#a9cbbd;background:#f7fbf9}
 .toggle.active.lembur{background:var(--amber-bg);border-color:#e6bc6e;color:var(--amber)}
 .toggle.active.libur{background:#e9f2ef;border-color:#87b3a1;color:#1f6253}
@@ -143,11 +147,24 @@ td.num,th.num{text-align:right}
 .thr-item:last-child{border-bottom:0}
 .thr-item span{color:var(--muted)}
 .thr-item b{font-variant-numeric:tabular-nums}
-.weekday-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
-.weekday-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.8rem;font-weight:700;color:#49645d}
-.weekday-row button{min-height:40px}
+.schedule-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.schedule-head h3{margin:0;font-size:.95rem}
+.schedule-head span{font-size:.68rem;color:var(--muted)}
+.schedule-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.schedule-field{display:block;min-width:0}
+.schedule-field span{display:block;margin-bottom:4px;color:var(--muted);font-size:.68rem;font-weight:700}
+.schedule-field select{display:block;width:100%;min-height:40px;height:40px;padding:6px 8px;font-size:.8rem}
+#btnJadwal{width:100%;min-height:40px;margin-top:8px}
+.schedule-note{margin-top:6px;font-size:.7rem;line-height:1.4}
+.auto-fill{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.auto-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.auto-head strong{font-size:.8rem;color:var(--text)}
+.auto-head span{font-size:.68rem;color:var(--muted)}
+.auto-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.auto-form .btn{width:auto;min-height:40px;padding:0 14px;font-size:.78rem;white-space:nowrap}
+#jadwalMsg:empty,#autoMsg:empty{display:none}
 .share-block,.danger-zone{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
-.share-block .actions{margin:12px 0 0}
+.share-block .actions{margin:12px 0 0;grid-template-columns:1fr}
 .danger-zone .btn{width:100%}
 .bottom-nav{position:fixed;z-index:20;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:608px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;background:rgba(255,255,255,.97);border:1px solid #e0ebe6;border-radius:20px;box-shadow:0 10px 32px rgba(23,61,51,.16)}
 .bottom-nav a{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;color:#617970;font-size:.65rem;font-weight:750;line-height:1.1;text-align:center;text-decoration:none}
@@ -169,7 +186,7 @@ td.num,th.num{text-align:right}
   .table-wrap .jam-warning{color:var(--red);font-weight:700}
   .table-wrap sup{font-size:.7em;line-height:0}
 }
-@media (max-width:359px){.head{margin-bottom:24px}.page-heading{margin-bottom:16px}.card{padding:18px}.card-heading{margin-bottom:14px}.times{gap:6px;margin-bottom:12px}.time{min-height:65px;padding:9px 10px}.time span{margin-bottom:4px}#manualForm .manual-grid,.manual-grid.stack-small{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:359px){.head{margin-bottom:24px}.page-heading{margin-bottom:16px}.card{padding:18px}.card-heading{margin-bottom:14px}.times{gap:6px;margin-bottom:12px}.time{min-height:65px;padding:9px 10px}.time span{margin-bottom:4px}#manualForm .manual-grid,.manual-grid.stack-small{grid-template-columns:minmax(0,1fr)}.auto-form{grid-template-columns:minmax(0,1fr)}.auto-form .btn{width:100%}}
 @media (prefers-reduced-motion:reduce){.btn,.toggle{transition:none}}
 #printArea{display:none;padding:0 8mm}
 #printArea .p-title{text-align:center;font-size:13pt;font-weight:700;letter-spacing:.08em;margin:0 0 3mm}
@@ -291,6 +308,35 @@ td.num,th.num{text-align:right}
     <h2 class="page-title" tabindex="-1">Riwayat Absensi</h2>
   </div>
   <section class="card">
+    <div class="schedule-head">
+      <h3>Lembur &amp; libur</h3>
+      <span>Salinan otomatis</span>
+    </div>
+    <div class="schedule-columns">
+      <label class="schedule-field"><span>Libur</span><select id="jadwalLibur" aria-label="Hari libur"><option value="">Pilih hari</option></select></label>
+      <label class="schedule-field"><span>Lembur</span><select id="jadwalLembur" aria-label="Hari lembur"><option value="">Pilih hari</option></select></label>
+    </div>
+    <button class="btn masuk" id="btnJadwal">Simpan</button>
+    <p class="hint" id="jadwalMsg" role="status"></p>
+    <p class="hint schedule-note">Hari lain biasa bila jadwal diatur; tanpa jadwal ikut status asal. Libur mengosongkan jam.</p>
+    <div class="auto-fill">
+      <div class="auto-head"><strong>Isi otomatis</strong><span>1 bulan</span></div>
+      <div class="auto-form">
+        <label class="schedule-field"><span>Roster</span><select id="autoRoster" aria-label="Roster pengisian otomatis">
+          <option value="06:00|17:00" selected>06:00–17:00</option>
+          <option value="05:30|18:00">05:30–18:00</option>
+          <option value="17:30|06:00">17:30–06:00</option>
+          <option value="06:00|16:30">06:00–16:30</option>
+          <option value="05:30|16:30">05:30–16:30</option>
+          <option value="05:30|17:30">05:30–17:30</option>
+        </select></label>
+        <button class="btn masuk" id="btnAuto">Isi bulan ini</button>
+      </div>
+      <p class="hint" id="autoMsg" role="status"></p>
+      <p class="hint schedule-note">Jam masuk diacak 0–15 menit sebelum roster. Data lama di bulan ini ditimpa.</p>
+    </div>
+  </section>
+  <section class="card">
     <div class="card-heading">
       <div><h3>Daftar kehadiran</h3><p>Ketuk tanggal atau baris untuk mengedit data.</p></div>
       <div class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
@@ -348,8 +394,7 @@ td.num,th.num{text-align:right}
     <div class="share-block">
       <div class="group-heading" style="margin:0"><strong>Bagikan laporan</strong><span>Format PDF</span></div>
       <div class="actions">
-        <button class="btn masuk" id="btnShare">Bagikan Umum</button>
-        <button class="btn gray" id="btnShareSeroja">Bagikan Seroja</button>
+        <button class="btn masuk" id="btnShareSeroja">Bagikan Seroja</button>
       </div>
       <p class="hint" id="shareMsg" role="status"></p>
       <p class="hint">Bagikan atau unduh lembar absensi untuk bulan yang dipilih.</p>
@@ -362,6 +407,15 @@ td.num,th.num{text-align:right}
     <p class="page-kicker">Pendapatan</p>
     <h2 class="page-title" tabindex="-1">Ringkasan Gaji</h2>
   </div>
+  <section class="card">
+    <div class="card-heading"><div><h3>Perusahaan</h3><p>Pilih perusahaan untuk periode ini.</p></div></div>
+    <div class="radio-group" role="radiogroup" aria-label="Perusahaan">
+      <label class="radio-option"><input type="radio" name="perusahaan" id="perusahaanSeroja" value="seroja"><span>Seroja</span></label>
+      <label class="radio-option"><input type="radio" name="perusahaan" id="perusahaanAlfalah" value="alfalah"><span>Al Falah</span></label>
+    </div>
+    <p class="hint" id="perusahaanMsg" role="status"></p>
+    <p class="hint">Pilihan berlaku mulai bulan ini sampai diganti lagi. Sebelum pilihan pertama, perhitungan memakai Seroja.</p>
+  </section>
   <section class="card" id="gajiCard" hidden>
     <div class="card-heading">
       <div><h3>Gaji pokok</h3><p>Masukkan gaji pokok sebagai acuan perhitungan.</p></div>
@@ -389,6 +443,7 @@ td.num,th.num{text-align:right}
       <div class="row"><span>Gaji harian (<span id="sumHarianKet">0 hari</span>, maks pokok)</span><strong id="sumHarian">Rp0</strong></div>
       <div class="row"><span>Uang lembur (<span id="sumJam">0 jam</span>)</span><strong id="sumUang">Rp0</strong></div>
       <div class="row pot" id="sumPotRow"><span id="sumPotLabel">Potongan</span><strong id="sumPot">-Rp0</strong></div>
+      <div class="row pot" id="sumTelatRow" hidden><span>Potongan telat (setelah lembur)</span><strong id="sumTelat">-Rp0</strong></div>
       <div class="manual-grid">
         <label class="full">Selisih / koreksi bulan ini (Rp, negatif bila pengurang)<input type="text" id="selInput" inputmode="numeric" placeholder="0"></label>
       </div>
@@ -413,7 +468,7 @@ td.num,th.num{text-align:right}
       <div class="row pot"><span>BPJS Kesehatan 1%</span><strong id="sumBpjsKes">-Rp0</strong></div>
       <div class="row pot"><span>PPh 21 <em id="sumPphInfo"></em><button class="mini" id="btnPph">penjelasan</button><button class="mini" id="btnPphData">perhitungan pph21</button></span><strong id="sumPph">-Rp0</strong></div>
       <p class="pph-note" id="sumPphNote" hidden></p>
-      <p class="hint info-note">Upah harian = pokok/21 + lembur; total pokok maksimal sebesar gaji pokok. Alfa memotong pokok/21; libur, izin dan sakit tidak menambah upah. BPJS dihitung dari pokok; PPh dari bruto pajak.</p>
+      <p class="hint info-note">Upah harian = pokok/21 + lembur; total pokok maksimal sebesar gaji pokok. Alfa memotong pokok/21; libur, izin dan sakit tidak menambah upah. Telat memotong lembur lebih dulu; sisanya memotong upah harian. BPJS dihitung dari pokok; PPh dari bruto pajak.</p>
     </div>
   </section>
 
@@ -439,16 +494,6 @@ td.num,th.num{text-align:right}
     <h2 class="page-title" tabindex="-1">Pengaturan</h2>
   </div>
   <section class="card">
-    <div class="card-heading"><div><h3>Perusahaan per bulan</h3></div></div>
-    <div class="manual-grid stack-small">
-      <label>Bulan<input type="month" id="perusahaanBulan"></label>
-      <label>Perusahaan<select id="perusahaanPilihan"><option value="seroja">Seroja</option><option value="alfalah">Al Falah</option></select></label>
-    </div>
-    <button class="btn masuk" id="btnPerusahaan" style="width:100%">Simpan</button>
-    <p class="hint" id="perusahaanMsg" role="status"></p>
-    <p class="hint">Pilihan berlaku mulai bulan ini sampai diganti lagi. Sebelum pilihan pertama, perhitungan memakai Seroja. Gaji pokok, PTKP, dan identitas digunakan bersama untuk semua bulan.</p>
-  </section>
-  <section class="card">
     <div class="card-heading">
       <div><h3>Data karyawan</h3><p>Identitas ini digunakan pada laporan PDF dan nama backup.</p></div>
       <div class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
@@ -459,23 +504,6 @@ td.num,th.num{text-align:right}
       <label>Departemen<input type="text" id="karDept"></label>
       <label class="full">Pekerjaan<input type="text" id="karKerja"></label>
     </div>
-  </section>
-
-  <section class="card">
-    <div class="card-heading">
-      <div><h3>Lembur &amp; libur</h3><p>Pilih status dan harinya untuk salinan otomatis.</p></div>
-      <div class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></svg></div>
-    </div>
-    <div class="manual-grid stack-small">
-      <label>Status<select id="jadwalStatus"><option value="lembur">Lembur</option><option value="libur">Libur</option></select></label>
-      <label>Hari<select id="jadwalHari"><option value="">Pilih hari</option></select></label>
-    </div>
-    <button class="btn masuk" id="btnJadwal" style="width:100%">Simpan</button>
-    <p class="hint" id="jadwalKosong">Belum ada hari yang diatur.</p>
-    <ul class="weekday-list" id="jadwalMingguan"></ul>
-    <p class="hint" id="jadwalMsg" role="status"></p>
-    <p class="hint info-note">Saat ada jadwal, hari lain disalin sebagai hari biasa; tanpa jadwal, status mengikuti asal. Catatan lama tidak berubah.</p>
-    <p class="hint">Libur mengosongkan jam dan roster. Salinan ke hari kerja memakai data kerja terakhir sebelum libur, jika ada.</p>
   </section>
 
   <section class="card">
@@ -601,8 +629,20 @@ function validasiJadwalMingguan(value) {
   }
   return result;
 }
-let jadwalMingguan = {};
-try { jadwalMingguan = validasiJadwalMingguan(JSON.parse(localStorage.getItem(KEY_JADWAL) || '{}')); } catch (e) { }
+function jadwalSatuHari(value) {
+  const hasil = {};
+  for (const status of ['libur', 'lembur']) {
+    const hari = HARI_MINGGU.find(([h]) => value[h] === status);
+    if (hari) hasil[hari[0]] = status;
+  }
+  return hasil;
+}
+let jadwalMentah = {};
+try { jadwalMentah = validasiJadwalMingguan(JSON.parse(localStorage.getItem(KEY_JADWAL) || '{}')); } catch (e) { }
+let jadwalMingguan = jadwalSatuHari(jadwalMentah);
+const jadwalSama = Object.keys(jadwalMentah).length === Object.keys(jadwalMingguan).length
+  && Object.entries(jadwalMingguan).every(([hari, status]) => jadwalMentah[hari] === status);
+if (!jadwalSama) { try { localStorage.setItem(KEY_JADWAL, JSON.stringify(jadwalMingguan)); } catch (e) { } }
 const adjMap = () => ({ sel });
 let manLembur = false;
 let manLibur = false;
@@ -652,13 +692,12 @@ function kerjaSebelum(tanggal) {
   return terakhir;
 }
 function renderJadwalMingguan() {
-  const namaStatus = { lembur: 'Lembur', libur: 'Libur', biasa: 'Biasa (pengaturan sebelumnya)' };
-  const hariAktif = HARI_MINGGU.filter(([hari]) => jadwalMingguan[hari]);
-  el('jadwalKosong').hidden = hariAktif.length > 0;
-  el('jadwalMingguan').innerHTML = hariAktif.map(([hari, nama]) =>
-    '<li class="weekday-row"><span>' + nama + ' · ' + namaStatus[jadwalMingguan[hari]] + '</span>' +
-    '<button class="ghost" type="button" data-hapus-hari="' + hari + '" aria-label="Hapus jadwal ' + nama + '">Hapus</button></li>'
-  ).join('');
+  const hariUntuk = status => {
+    const hari = HARI_MINGGU.find(([h]) => jadwalMingguan[h] === status);
+    return hari ? String(hari[0]) : '';
+  };
+  el('jadwalLibur').value = hariUntuk('libur');
+  el('jadwalLembur').value = hariUntuk('lembur');
 }
 // Salin baris ke tanggal berikutnya (tanggal+1), termasuk tanggal yang belum lewat.
 function copyRow(srcKey) {
@@ -744,8 +783,11 @@ function ringkasanDisiplin(r) {
 function renderMonth() {
   const [y, m] = viewMonth.split('-').map(Number);
   el('slipBulan').value = viewMonth;
-  el('perusahaanBulan').value = viewMonth;
-  el('perusahaanPilihan').value = perusahaanUntukBulan(perusahaanBulanan, viewMonth);
+  const perusahaanAktif = perusahaanUntukBulan(perusahaanBulanan, viewMonth);
+  el('perusahaanSeroja').checked = perusahaanAktif === 'seroja';
+  el('perusahaanAlfalah').checked = perusahaanAktif === 'alfalah';
+  el('perusahaanMsg').textContent = '';
+  el('autoMsg').textContent = '';
   el('monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
   const rows = akumulasiHarian(data, viewMonth, gajiPokok, mode);
@@ -812,10 +854,14 @@ function renderMonth() {
   el('sumUang').textContent = rahasia(rupiah(g.uangLembur));
   el('sumHarian').textContent = rahasia(rupiah(g.gajiHarian));
   el('sumHarianKet').textContent = (g.hariKerja + g.hariLembur) + ' hari';
-  el('sumPotRow').hidden = !(g.potonganAbsensi !== 0);
-  el('sumPot').textContent = rahasia('-' + rupiah(g.potonganAbsensi));
+  const potAbsensi = (g.potonganAlfa || 0) + (g.potonganManual || 0);
+  el('sumPotRow').hidden = !(potAbsensi !== 0);
+  el('sumPot').textContent = rahasia('-' + rupiah(potAbsensi));
   el('sumPotLabel').textContent = 'Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)'
-    + (g.potonganAbsensi - g.potonganAlfa !== 0 ? ' + manual' : '');
+    + ((g.potonganManual || 0) !== 0 ? ' + manual' : '');
+  const potTelat = g.potonganTelat || 0;
+  el('sumTelatRow').hidden = !(potTelat !== 0);
+  el('sumTelat').textContent = rahasia('-' + rupiah(potTelat));
   if (document.activeElement !== el('selInput')) el('selInput').value = g.selisih ? formatRibuan(String(g.selisih)) : '';
   el('sumLiburInfo').textContent = g.hariLibur
     ? g.hariLibur + ' hari libur (' + g.hariAlfa + ' alfa, ' + g.hariIzin + ' izin, ' + g.hariSakit + ' sakit). Alfa memotong pokok/21 per hari; libur/izin/sakit = Rp0.'
@@ -936,7 +982,8 @@ function renderPrint() {
       baris('Gaji pokok (acuan, ÷21/hari)', rupiah(g.gajiPokok)) +
       baris('Upah per jam', rupiah(g.upahPerJam)) +
       baris('Gaji harian (' + (g.hariKerja + g.hariLembur) + ' hari, maks pokok)', rupiah(g.gajiHarian)) +
-      (g.potonganAbsensi ? baris('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + (g.potonganAbsensi - g.potonganAlfa !== 0 ? ' + manual' : ''), '-' + rupiah(g.potonganAbsensi)) : '') +
+      (((g.potonganAlfa || 0) + (g.potonganManual || 0)) ? baris('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + ((g.potonganManual || 0) !== 0 ? ' + manual' : ''), '-' + rupiah((g.potonganAlfa || 0) + (g.potonganManual || 0))) : '') +
+      ((g.potonganTelat || 0) ? baris('Potongan telat', '-' + rupiah(g.potonganTelat)) : '') +
       baris('Gaji kotor (harian - potongan)', rupiah(g.gajiKotor)) +
       baris('Uang lembur (' + angka(g.jam) + ' jam)', rupiah(g.uangLembur)) +
       (g.selisih !== 0 ? baris('Selisih / koreksi', (g.selisih < 0 ? '-' : '+') + rupiah(Math.abs(g.selisih))) : '') +
@@ -1163,7 +1210,8 @@ function renderPphData() {
         tr('Upah per jam (pokok &divide; 173)', rupiah(g.upahPerJam)) +
         tr('Hari tercatat', g.hariKerja + ' hari kerja' + (g.hariLembur ? ' + ' + g.hariLembur + ' hari lembur' : '') + (g.hariLibur ? ' + ' + g.hariLibur + ' libur (' + g.hariAlfa + ' alfa)' : '')) +
         tr('Gaji harian (' + (g.hariKerja + g.hariLembur) + ' hari, maks pokok)', rupiah(g.gajiHarian)) +
-        (g.potonganAbsensi ? tr('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + (g.potonganAbsensi - g.potonganAlfa !== 0 ? ' + manual' : ''), '-' + rupiah(g.potonganAbsensi)) : '') +
+        (((g.potonganAlfa || 0) + (g.potonganManual || 0)) ? tr('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + ((g.potonganManual || 0) !== 0 ? ' + manual' : ''), '-' + rupiah((g.potonganAlfa || 0) + (g.potonganManual || 0))) : '') +
+        ((g.potonganTelat || 0) ? tr('Potongan telat', '-' + rupiah(g.potonganTelat)) : '') +
         tr('Gaji kotor (harian &minus; potongan)', rupiah(g.gajiKotor)) +
         tr('Uang lembur (' + angka(g.jam) + ' jam)', rupiah(g.uangLembur)) +
         (g.selisih !== 0 ? tr('Selisih / koreksi', (g.selisih < 0 ? '-' : '+') + rupiah(Math.abs(g.selisih))) : '') +
@@ -1262,30 +1310,34 @@ el('btnReset').onclick = () => {
 el('btnPrev').onclick = () => { viewMonth = shiftMonth(viewMonth, -1); renderMonth(); };
 el('btnNext').onclick = () => { viewMonth = shiftMonth(viewMonth, 1); renderMonth(); };
 el('slipBulan').onchange = e => { if (e.target.value) { viewMonth = e.target.value; renderMonth(); } };
-el('perusahaanBulan').onchange = e => { el('perusahaanPilihan').value = perusahaanUntukBulan(perusahaanBulanan, e.target.value); el('perusahaanMsg').textContent = ''; };
-el('btnPerusahaan').onclick = () => {
-  const bulan = el('perusahaanBulan').value;
-  const nama = el('perusahaanPilihan').value;
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) || !['seroja', 'alfalah'].includes(nama)) { el('perusahaanMsg').textContent = 'Pilih bulan dan perusahaan.'; return; }
-  const next = Object.assign({}, perusahaanBulanan, { [bulan]: nama });
+function simpanPerusahaan(nama) {
+  if (!['seroja', 'alfalah'].includes(nama)) return;
+  const next = Object.assign({}, perusahaanBulanan, { [viewMonth]: nama });
   try { localStorage.setItem(KEY_PERUSAHAAN, JSON.stringify(next)); }
-  catch (e) { el('perusahaanMsg').textContent = 'Gagal menyimpan pilihan perusahaan.'; return; }
+  catch (e) { renderMonth(); el('perusahaanMsg').textContent = 'Gagal menyimpan pilihan perusahaan.'; return; }
   perusahaanBulanan = next;
-  viewMonth = bulan;
   render();
-  el('perusahaanMsg').textContent = 'Perusahaan berlaku mulai ' + bulan + ' sampai pilihan berikutnya.';
-};
+  const [y, m] = viewMonth.split('-').map(Number);
+  const bulan = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  el('perusahaanMsg').textContent = 'Berlaku mulai ' + bulan + ' sampai diganti.';
+}
+document.querySelectorAll('input[name="perusahaan"]').forEach(input => {
+  input.addEventListener('change', () => { if (input.checked) simpanPerusahaan(input.value); });
+});
 
 HARI_MINGGU.forEach(([hari, nama]) => {
-  const option = document.createElement('option');
-  option.value = String(hari);
-  option.textContent = nama;
-  el('jadwalHari').appendChild(option);
+  for (const id of ['jadwalLibur', 'jadwalLembur']) {
+    const option = document.createElement('option');
+    option.value = String(hari);
+    option.textContent = nama;
+    el(id).appendChild(option);
+  }
 });
 function simpanJadwalMingguan(next, pesan) {
+  const simpan = jadwalSatuHari(next);
   try {
-    localStorage.setItem(KEY_JADWAL, JSON.stringify(next));
-    jadwalMingguan = next;
+    localStorage.setItem(KEY_JADWAL, JSON.stringify(simpan));
+    jadwalMingguan = simpan;
     renderJadwalMingguan();
     el('jadwalMsg').textContent = pesan;
     return true;
@@ -1294,25 +1346,82 @@ function simpanJadwalMingguan(next, pesan) {
     return false;
   }
 }
+el('jadwalLibur').onchange = () => {
+  if (el('jadwalLibur').value && el('jadwalLibur').value === el('jadwalLembur').value) el('jadwalLembur').value = '';
+};
+el('jadwalLembur').onchange = () => {
+  if (el('jadwalLembur').value && el('jadwalLembur').value === el('jadwalLibur').value) el('jadwalLibur').value = '';
+};
 el('btnJadwal').onclick = () => {
-  const hari = el('jadwalHari').value;
-  const status = el('jadwalStatus').value;
-  if (!/^[0-6]$/.test(hari)) {
-    el('jadwalMsg').textContent = 'Pilih hari terlebih dahulu.';
-    el('jadwalHari').focus();
+  const hariLibur = el('jadwalLibur').value;
+  const hariLembur = el('jadwalLembur').value;
+  if (!/^[0-6]$/.test(hariLibur) && !/^[0-6]$/.test(hariLembur)) {
+    if (!Object.keys(jadwalMingguan).length) {
+      el('jadwalMsg').textContent = 'Pilih hari libur atau lembur terlebih dahulu.';
+      el('jadwalLibur').focus();
+      return;
+    }
+    simpanJadwalMingguan({}, 'Jadwal dikosongkan.');
     return;
   }
-  if (status !== 'lembur' && status !== 'libur') return;
-  const next = Object.assign({}, jadwalMingguan, { [hari]: status });
-  if (simpanJadwalMingguan(next, 'Jadwal tersimpan.')) el('jadwalHari').value = '';
+  if (hariLibur && hariLibur === hariLembur) {
+    el('jadwalMsg').textContent = 'Hari libur dan lembur tidak boleh sama.';
+    return;
+  }
+  const next = {};
+  if (hariLibur) next[hariLibur] = 'libur';
+  if (hariLembur) next[hariLembur] = 'lembur';
+  if (!simpanJadwalMingguan(next, 'Jadwal tersimpan.')) renderJadwalMingguan();
 };
-el('jadwalMingguan').addEventListener('click', e => {
-  const button = e.target.closest('button[data-hapus-hari]');
-  if (!button || !el('jadwalMingguan').contains(button)) return;
-  const next = Object.assign({}, jadwalMingguan);
-  delete next[button.dataset.hapusHari];
-  if (simpanJadwalMingguan(next, 'Jadwal dihapus.')) el('jadwalHari').focus();
-});
+
+function formatMenit(menit) {
+  const m = ((menit % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function isiOtomatisBulan() {
+  const [y, m] = viewMonth.split('-').map(Number);
+  const akhir = new Date(y, m, 0).getDate();
+  const [rosterMasuk, rosterKeluar] = el('autoRoster').value.split('|');
+  const namaBulan = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  if (!rosterMasuk || !rosterKeluar) {
+    el('autoMsg').textContent = 'Roster tidak valid.';
+    return;
+  }
+  if (!confirm('Isi otomatis ' + namaBulan + '? Semua absensi di bulan ini akan ditimpa.')) return;
+  const sebelum = data;
+  const next = {};
+  for (const [key, rec] of Object.entries(data)) {
+    if (!key.startsWith(viewMonth)) next[key] = rec;
+  }
+  for (let d = 1; d <= akhir; d++) {
+    const key = viewMonth + '-' + String(d).padStart(2, '0');
+    const status = jadwalMingguan[new Date(y, m - 1, d).getDay()] || 'biasa';
+    if (status === 'libur') {
+      next[key] = { libur: true, ket: null };
+    } else {
+      const variasi = Math.floor(Math.random() * 16);
+      next[key] = {
+        masuk: formatMenit(toMinutes(rosterMasuk) - variasi),
+        keluar: rosterKeluar,
+        jadwalMasuk: rosterMasuk,
+        jadwalKeluar: rosterKeluar,
+        lembur: status === 'lembur',
+        libur: false,
+        ket: null,
+      };
+    }
+  }
+  data = next;
+  try { save(); }
+  catch (e) {
+    data = sebelum;
+    el('autoMsg').textContent = 'Pengisian gagal disimpan. Data lama dipertahankan.';
+    return;
+  }
+  render();
+  el('autoMsg').textContent = 'Terisi ' + akhir + ' tanggal ' + namaBulan + '.';
+}
+el('btnAuto').onclick = isiOtomatisBulan;
 
 function syncHideButton() {
   el('btnHide').textContent = tersembunyi ? 'Tampilkan' : 'Sembunyikan';
@@ -1617,7 +1726,7 @@ async function buatPdf(seroja) {
       [labelPph, '-' + rupiah(g.pphTeratur)],
       ['Gaji bersih', rupiah(g.bersih)]
     ];
-    if (g.potonganAbsensi) baris.splice(3, 0, ['Potongan alfa (' + g.hariAlfa + ' hari)', '-' + rupiah(g.potonganAbsensi)]);
+    if (g.potonganAbsensi) baris.splice(3, 0, ['Potongan absensi/telat', '-' + rupiah(g.potonganAbsensi)]);
     if (g.selisih !== 0) baris.splice(5, 0, ['Selisih / koreksi', rupiah(g.selisih)]);
     if (g.thr > 0) baris.splice(5, 0, ['THR / Bonus', rupiah(g.thr)]);
     const hBox = baris.length * 4.6 + 9;
@@ -1779,7 +1888,6 @@ async function bagikanPdf(seroja) {
     msg.textContent = (e && e.name === 'AbortError') ? '' : 'Gagal membuat PDF: ' + (e && e.message ? e.message : e);
   }
 }
-el('btnShare').onclick = () => bagikanPdf(false);
 el('btnShareSeroja').onclick = () => bagikanPdf(true);
 el('btnPph').onclick = () => { renderPph(); window.print(); renderPrint(); };
 el('btnPphData').onclick = () => { renderPphData(); window.print(); renderPrint(); };
@@ -1812,8 +1920,8 @@ el('btnUserBaru').onclick = () => {
   el('thrMsg').textContent = '';
   el('copyMsg').textContent = '';
   el('jadwalMsg').textContent = '';
-  el('jadwalStatus').value = 'lembur';
-  el('jadwalHari').value = '';
+  el('jadwalLibur').value = '';
+  el('jadwalLembur').value = '';
   loadKaryawan();
   renderJadwalMingguan();
   syncHideButton();
@@ -1830,7 +1938,7 @@ el('importFile').onchange = async () => {
     const parsed = JSON.parse(await file.text());
     if (!confirm('Import akan MENGGANTI seluruh data di browser dengan isi file. Lanjut?')) return;
     const jadwalImpor = parsed && Object.prototype.hasOwnProperty.call(parsed, 'jadwal_mingguan')
-      ? validasiJadwalMingguan(parsed.jadwal_mingguan) : null;
+      ? jadwalSatuHari(validasiJadwalMingguan(parsed.jadwal_mingguan)) : null;
     const perusahaanImpor = parsed && Object.prototype.hasOwnProperty.call(parsed, 'perusahaan_bulanan')
       ? validasiPerusahaan(parsed.perusahaan_bulanan) : null;
     const dataSebelumnya = data;
@@ -1862,8 +1970,6 @@ el('importFile').onchange = async () => {
       jadwalMingguan = jadwalImpor;
       renderJadwalMingguan();
       el('jadwalMsg').textContent = '';
-      el('jadwalStatus').value = 'lembur';
-      el('jadwalHari').value = '';
     }
     if (parsed && Object.prototype.hasOwnProperty.call(parsed, 'gaji_pokok')) {
       gajiPokok = Number(parsed.gaji_pokok) || 0;

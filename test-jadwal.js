@@ -10,21 +10,29 @@ const path = require('path');
 async function testDiBrowser() {
   function cek(kondisi, pesan) { if (!kondisi) throw new Error(pesan); }
   function pilih(hari, status) {
-    el('jadwalStatus').value = status;
-    el('jadwalHari').value = String(hari);
+    const select = el(status === 'libur' ? 'jadwalLibur' : 'jadwalLembur');
+    select.value = String(hari);
+    select.dispatchEvent(new Event('change'));
     el('btnJadwal').click();
   }
   function hapus(hari) {
-    const button = document.querySelector('#jadwalMingguan [data-hapus-hari="' + hari + '"]');
-    if (button) button.click();
-  }
-  function jadwalLama(hari) {
-    jadwalMingguan = Object.assign({}, jadwalMingguan, { [hari]: 'biasa' });
-    localStorage.setItem(KEY_JADWAL, JSON.stringify(jadwalMingguan));
-    renderJadwalMingguan();
+    let berubah = false;
+    for (const id of ['jadwalLibur', 'jadwalLembur']) {
+      if (el(id).value === String(hari)) {
+        el(id).value = '';
+        el(id).dispatchEvent(new Event('change'));
+        berubah = true;
+      }
+    }
+    if (berubah) el('btnJadwal').click();
   }
   function teksJadwal(hari) {
-    return document.querySelector('#jadwalMingguan [data-hapus-hari="' + hari + '"]')?.parentElement.textContent || '';
+    const status = jadwalMingguan[hari];
+    if (status !== 'libur' && status !== 'lembur') return '';
+    const select = el(status === 'libur' ? 'jadwalLibur' : 'jadwalLembur');
+    if (select.value !== String(hari)) return '';
+    const nama = select.options[select.selectedIndex]?.textContent || '';
+    return nama + ' · ' + (status === 'libur' ? 'Libur' : 'Lembur');
   }
   function ujiSalinOtomatis() {
     const lama = { masuk: '06:00', keluar: '17:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' };
@@ -60,12 +68,12 @@ async function testDiBrowser() {
     cek(!data['2026-11-10'].lembur && data['2026-11-10'].masuk === '05:30', 'status hari biasa setelah lembur salah');
     cek(data['2026-10-31'] === terakhir && data['2026-11-01'] === libur && !libur.masuk, 'menyalin mengubah data sebelumnya');
 
-    pilih(6, 'libur'); // libur dua hari berturut-turut
+    pilih(6, 'libur'); // pindah libur ke Sabtu
     data = { '2026-10-30': terakhir };
-    copyRow('2026-10-30');
-    copyRow('2026-10-31');
-    copyRow('2026-11-01');
-    cek(data['2026-11-02'].lembur && data['2026-11-02'].masuk === '05:30' && el('manMsg').textContent.includes('2026-10-30'), 'pencarian sebelum beberapa hari libur gagal');
+    copyRow('2026-10-30'); // Jumat -> Sabtu libur
+    cek(data['2026-10-31'].libur, 'Sabtu tidak menjadi libur');
+    copyRow('2026-10-31'); // Sabtu libur -> Minggu biasa
+    cek(data['2026-11-01'].masuk === '05:30' && el('manMsg').textContent.includes('2026-10-30'), 'pemulihan kerja sebelum libur gagal');
 
     hapus(6);
     data = { '2026-12-31': terakhir, '2027-01-01': { libur: true } };
@@ -96,6 +104,33 @@ async function testDiBrowser() {
     render();
     el('manCancel').click();
   }
+  function ujiIsiOtomatis() {
+    const dataLama = data, jadwalLama = jadwalMingguan, viewLama = viewMonth;
+    const simpanData = localStorage.getItem(KEY), simpanJadwal = localStorage.getItem(KEY_JADWAL);
+    const konfirmasi = window.confirm;
+    window.confirm = () => true;
+    pilih(0, 'libur');
+    pilih(6, 'lembur');
+    data = { '2026-11-30': { masuk: '06:00', keluar: '17:00' }, '2026-12-01': { masuk: '09:00', keluar: '10:00' } };
+    viewMonth = '2026-12';
+    el('autoRoster').value = '06:00|17:00';
+    el('btnAuto').click();
+    cek(Object.keys(data).filter(k => k.startsWith('2026-12')).length === 31, 'isi otomatis tidak lengkap');
+    cek(data['2026-11-30'].masuk === '06:00', 'isi otomatis mengubah bulan lain');
+    for (const d of [6, 13, 20, 27]) cek(data['2026-12-' + String(d).padStart(2, '0')].libur && !data['2026-12-' + String(d).padStart(2, '0')].masuk, 'hari libur otomatis salah');
+    for (const d of [5, 12, 19, 26]) cek(data['2026-12-' + String(d).padStart(2, '0')].lembur && data['2026-12-' + String(d).padStart(2, '0')].masuk >= '05:45' && data['2026-12-' + String(d).padStart(2, '0')].masuk <= '06:00' && data['2026-12-' + String(d).padStart(2, '0')].keluar === '17:00', 'hari lembur otomatis salah');
+    cek(data['2026-12-01'].masuk >= '05:45' && data['2026-12-01'].masuk <= '06:00' && data['2026-12-01'].keluar === '17:00' && data['2026-12-01'].jadwalMasuk === '06:00' && !data['2026-12-01'].libur, 'data lama tidak ditimpa atau jam otomatis salah');
+    cek(el('autoMsg').textContent.includes('31 tanggal'), 'pesan isi otomatis tidak muncul');
+    el('autoRoster').value = '05:30|18:00';
+    el('btnAuto').click();
+    cek(data['2026-12-02'].jadwalMasuk === '05:30' && data['2026-12-02'].masuk >= '05:15' && data['2026-12-02'].masuk <= '05:30' && data['2026-12-02'].keluar === '18:00', 'roster pilihan tidak dipakai');
+    data = dataLama; jadwalMingguan = jadwalLama; viewMonth = viewLama;
+    if (simpanData === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, simpanData);
+    if (simpanJadwal === null) localStorage.removeItem(KEY_JADWAL); else localStorage.setItem(KEY_JADWAL, simpanJadwal);
+    window.confirm = konfirmasi;
+    renderJadwalMingguan();
+    render();
+  }
   async function impor(payload) {
     const files = new DataTransfer();
     files.items.add(new File([JSON.stringify(payload)], 'backup.json', { type: 'application/json' }));
@@ -111,7 +146,11 @@ async function testDiBrowser() {
   }
   try {
     if (!sessionStorage.getItem('jadwal-test-reload')) {
-      cek([...el('jadwalStatus').options].map(option => option.value).join(',') === 'lembur,libur', 'pilihan status tidak sesuai');
+      cek([...el('jadwalLibur').options].map(option => option.value).join(',') === ',1,2,3,4,5,6,0' && [...el('jadwalLembur').options].map(option => option.value).join(',') === ',1,2,3,4,5,6,0', 'pilihan tujuh hari tidak tersedia');
+      cek(el('page-riwayat').querySelector('.card').contains(el('btnJadwal')), 'pengaturan jadwal bukan bagian atas riwayat');
+      cek(el('page-gaji').contains(el('perusahaanSeroja')) && el('page-gaji').contains(el('perusahaanAlfalah')), 'pilihan perusahaan tidak ada di halaman gaji');
+      cek(!el('page-pengaturan').contains(el('jadwalLibur')) && !el('page-pengaturan').contains(el('perusahaanSeroja')), 'pengaturan lama masih tertinggal');
+      cek(!!el('btnShareSeroja') && !document.getElementById('btnShare'), 'tombol bagikan umum masih ada');
       el('slipBulan').value = '2026-09';
       el('slipBulan').dispatchEvent(new Event('change'));
       cek(viewMonth === '2026-09', 'periode slip tidak berubah');
@@ -122,24 +161,25 @@ async function testDiBrowser() {
       cek(isiSlip.includes('bukan slip resmi perusahaan') && isiSlip.includes('STATUS KERJA'), 'keterangan slip tidak tersedia');
       el('btnSlip').click();
       cek(el('slipMsg').textContent.includes('berhasil'), 'tombol slip gagal');
-      el('perusahaanBulan').value = '2026-09';
-      el('perusahaanPilihan').value = 'alfalah';
-      el('btnPerusahaan').click();
+      el('perusahaanAlfalah').checked = true;
+      el('perusahaanAlfalah').dispatchEvent(new Event('change'));
       cek(perusahaanBulanan['2026-09'] === 'alfalah' && JSON.parse(localStorage.getItem(KEY_PERUSAHAAN))['2026-09'] === 'alfalah', 'pilihan perusahaan tidak tersimpan');
       cek((await buatSlipPdf().blob.text()).includes('AL FALAH'), 'slip tidak memakai perusahaan terpilih');
       viewMonth = '2026-10'; renderMonth();
-      cek(el('perusahaanPilihan').value === 'alfalah' && perusahaanBulanan['2026-09'] === 'alfalah', 'pilihan tidak berlanjut ke bulan berikutnya');
-      el('perusahaanPilihan').value = 'seroja'; el('btnPerusahaan').click();
+      cek(el('perusahaanAlfalah').checked && perusahaanBulanan['2026-09'] === 'alfalah', 'pilihan tidak berlanjut ke bulan berikutnya');
+      el('perusahaanSeroja').checked = true;
+      el('perusahaanSeroja').dispatchEvent(new Event('change'));
       viewMonth = '2026-11'; renderMonth();
-      cek(el('perusahaanPilihan').value === 'seroja', 'pergantian perusahaan tidak berlanjut');
+      cek(el('perusahaanSeroja').checked, 'pergantian perusahaan tidak berlanjut');
       viewMonth = '2026-09'; renderMonth();
-      cek(el('perusahaanPilihan').value === 'alfalah', 'pergantian mengubah bulan sebelumnya');
+      cek(el('perusahaanAlfalah').checked, 'pergantian mengubah bulan sebelumnya');
       localStorage.removeItem(KEY_PERUSAHAAN); perusahaanBulanan = {};
-      cek([...el('jadwalHari').options].map(option => option.value).join(',') === ',1,2,3,4,5,6,0', 'pilihan tujuh hari tidak tersedia');
-      cek(!el('jadwalKosong').hidden && !Object.keys(jadwalMingguan).length, 'pengaturan awal mengubah perilaku salin');
+      cek([...el('jadwalLibur').options].map(option => option.value).join(',') === ',1,2,3,4,5,6,0' && [...el('jadwalLembur').options].map(option => option.value).join(',') === ',1,2,3,4,5,6,0', 'pilihan tujuh hari tidak tersedia');
+      cek(el('jadwalLibur').value === '' && el('jadwalLembur').value === '' && !Object.keys(jadwalMingguan).length, 'pengaturan awal mengubah perilaku salin');
       el('btnJadwal').click();
       cek(el('jadwalMsg').textContent.includes('Pilih hari') && !Object.keys(jadwalMingguan).length, 'jadwal kosong tersimpan');
       ujiSalinOtomatis();
+      ujiIsiOtomatis();
       const kerja = { masuk: '05:30', keluar: '17:30', jadwalMasuk: '05:30', jadwalKeluar: '17:30' };
       data = { '2026-12-25': kerja };
       save();
@@ -148,15 +188,11 @@ async function testDiBrowser() {
       pilih(0, 'libur');
       cek(teksJadwal(6).includes('Sabtu · Lembur') && teksJadwal(0).includes('Minggu · Libur'), 'jadwal tidak terlihat');
       pilih(6, 'libur');
-      cek(jadwalMingguan['6'] === 'libur' && document.querySelectorAll('#jadwalMingguan [data-hapus-hari="6"]').length === 1, 'perubahan hari membuat duplikat');
+      cek(jadwalMingguan['6'] === 'libur' && el('jadwalLibur').value === '6' && el('jadwalLembur').value === '', 'perubahan hari tidak menggantikan status lama');
       pilih(6, 'lembur');
-      jadwalLama(1);
-      cek(teksJadwal(1).includes('Biasa (pengaturan sebelumnya)'), 'jadwal biasa lama tersembunyi');
-      hapus(1);
-      cek(!Object.prototype.hasOwnProperty.call(jadwalMingguan, '1'), 'jadwal lama tidak dapat dihapus');
-      jadwalLama(1);
+      pilih(0, 'libur');
       cek(localStorage.getItem(KEY) === sebelum, 'mengubah jadwal mengubah absensi yang sudah ada');
-      cek(JSON.parse(localStorage.getItem(KEY_JADWAL))['6'] === 'lembur', 'jadwal tidak tersimpan');
+      cek(JSON.parse(localStorage.getItem(KEY_JADWAL))['6'] === 'lembur' && JSON.parse(localStorage.getItem(KEY_JADWAL))['0'] === 'libur', 'jadwal tidak tersimpan');
 
       viewMonth = '2026-12';
       renderMonth();
@@ -224,11 +260,9 @@ async function testDiBrowser() {
         cek(!!data[target][status], 'aturan hari ke-' + hari + ' salah');
       }
       pilih(0, 'libur');
-      jadwalLama(1);
       pilih(2, 'libur');
-      hapus(3);
-      hapus(4);
-      pilih(5, 'lembur');
+      hapus(2);
+      pilih(0, 'libur');
       pilih(6, 'lembur');
 
       data['2026-12-10'] = kerja;
@@ -254,7 +288,6 @@ async function testDiBrowser() {
 
     cek(teksJadwal(6).includes('Sabtu · Lembur'), 'jadwal tidak pulih setelah reload');
     cek(teksJadwal(0).includes('Minggu · Libur'), 'libur tidak pulih setelah reload');
-    cek(teksJadwal(1).includes('Biasa (pengaturan sebelumnya)'), 'jadwal biasa lama tidak pulih setelah reload');
     cek(data['2026-12-27'].libur && data['2027-01-01'].lembur, 'data salinan tidak tersimpan');
     window.confirm = () => true;
 
@@ -317,7 +350,7 @@ async function testDiBrowser() {
     el('btnUserBaru').click();
     cek(localStorage.getItem(KEY_JADWAL) === null && Object.keys(jadwalMingguan).length === 0, 'user baru tidak menghapus jadwal');
     cek(localStorage.getItem(KEY_PERUSAHAAN) === null && !Object.keys(perusahaanBulanan).length, 'user baru tidak menghapus perusahaan');
-    cek(el('jadwalHari').value === '' && el('jadwalStatus').value === 'lembur' && !el('jadwalKosong').hidden, 'pilihan jadwal tidak direset');
+    cek(el('jadwalLibur').value === '' && el('jadwalLembur').value === '', 'pilihan jadwal tidak direset');
     hasil('pass', 'Jadwal mingguan, salin, backup, dan reset berhasil.');
   } catch (e) {
     hasil('fail', e && e.stack ? e.stack : String(e));
