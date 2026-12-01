@@ -377,15 +377,18 @@ function hitungGaji(data, bulan, gajiPokok, ptkp, mode, thrMap, adjMap, perusaha
   const ptkpNilai = PTKP[ptkp] || 0;
   const kat = kategoriTer(ptkp);
   const desember = bulan.slice(5) === '12';
+  const rekonsiliasi = desember && perusahaan === 'alfalah';
   let pphTeratur, pphThr, pph, ter = null, brutoSetahun, sudahPotong = 0;
-  if (desember) {
-    // Masa pajak terakhir: hitung setahun penuh (progresif), kurangi yang sudah dipotong Jan–Nov
+  if (rekonsiliasi) {
+    // Al Falah: masa pajak terakhir dihitung setahun penuh (progresif),
+    // lalu dikurangi yang sudah dipotong Januari–November.
     brutoSetahun = brutoSetahunAktual(data, bulan.slice(0, 4), gajiPokok, mode, map, adjMap, perusahaanMap);
     sudahPotong = pphTerpotongJanNov(data, bulan.slice(0, 4), gajiPokok, ptkp, mode, map, adjMap, perusahaanMap);
     pphTeratur = pph21Setahun(brutoSetahun, bpjsTk * 12, ptkpNilai) - sudahPotong;
     pphThr = 0;
     pph = pphTeratur;
   } else {
+    // Seroja: semua bulan memakai TER bulanan, termasuk Desember.
     ter = terRate(brutoPajak, kat);
     pphTeratur = ter.tarif * brutoPajak;
     pphThr = 0;
@@ -408,7 +411,7 @@ function hitungGaji(data, bulan, gajiPokok, ptkp, mode, thrMap, adjMap, perusaha
     terKategori: kat,
     terRate: ter ? ter.tarif : null,
     terBatas0: ter ? ter.batas0 : null,
-    metode: desember ? 'rekonsiliasi' : 'TER',
+    metode: rekonsiliasi ? 'rekonsiliasi' : 'TER',
     sudahPotong,
   });
 }

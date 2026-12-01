@@ -585,6 +585,7 @@ function renderPage(focus) {
   }
 }
 const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+const nilaiPph = n => (n < 0 ? '+' : '-') + rupiah(Math.abs(n));
 const rupiahRingkas = n => new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 const angka = n => n.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const formatRibuan = v => {
@@ -874,10 +875,11 @@ function renderMonth() {
   el('sumThr').textContent = rahasia('+' + rupiah(g.thr));
   el('sumBpjsTk').textContent = rahasia('-' + rupiah(g.bpjsTk));
   el('sumBpjsKes').textContent = rahasia('-' + rupiah(g.bpjsKes));
-  el('sumPph').textContent = rahasia('-' + rupiah(g.pphTeratur));
-  el('sumPphInfo').textContent = g.metode === 'TER'
+  el('sumPph').textContent = rahasia(nilaiPph(g.pphTeratur));
+  el('sumPphInfo').textContent = (g.metode === 'TER'
     ? (g.perusahaan === 'alfalah' ? 'Al Falah' : 'Seroja') + ' · TER ' + (g.terRate * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '% · Kategori ' + g.terKategori
-    : (g.perusahaan === 'alfalah' ? 'Al Falah' : 'Seroja') + ' · rekonsiliasi Desember';
+    : (g.perusahaan === 'alfalah' ? 'Al Falah' : 'Seroja') + ' · rekonsiliasi Desember')
+    + (g.pphTeratur < 0 ? ' · lebih potong' : '');
   const note = el('sumPphNote');
   if (g.metode === 'rekonsiliasi') {
     note.hidden = false;
@@ -886,7 +888,12 @@ function renderMonth() {
       ' = ' + rahasia(rupiah(g.pph)) + '. Estimasi gabungan setahun; jika pindah pemberi kerja, konfirmasi ke payroll.';
   } else if (g.pph > 0) {
     note.hidden = false;
-    note.innerHTML = g.perusahaan === 'alfalah' ? 'Al Falah: estimasi PPh dari bruto tanpa tambahan iuran perusahaan.' : 'Seroja: estimasi dasar pajak ' + rahasia(rupiah(g.brutoPajak)) + ' termasuk JKK 1,74%, JKM 0,3%, JHT 3,7% dan JP 2% dari gaji pokok. Konfirmasi dasar ini kepada payroll.';
+    if (g.perusahaan === 'seroja') {
+      note.innerHTML = 'Seroja: PPh bulanan (TER)' + (viewMonth.slice(5) === '12' ? ', termasuk Desember; tanpa rekonsiliasi tahunan.' : '.') +
+        ' Dasar pajak ' + rahasia(rupiah(g.brutoPajak)) + ' termasuk JKK 1,74%, JKM 0,3%, JHT 3,7% dan JP 2% dari gaji pokok. Konfirmasi dasar ini kepada payroll.';
+    } else {
+      note.innerHTML = 'Al Falah: estimasi PPh dari bruto tanpa tambahan iuran perusahaan.';
+    }
   } else if (!gajiPokok) {
     note.hidden = false;
     note.innerHTML = 'PPh 21 Rp0 karena <b>gaji pokok (acuan) belum diisi</b>.';
@@ -991,7 +998,7 @@ function renderPrint() {
       baris('Bruto', rupiah(g.bruto), 'sub') +
       baris('Potongan BPJS Ketenagakerjaan 3%', '-' + rupiah(g.bpjsTk)) +
       baris('Potongan BPJS Kesehatan 1%', '-' + rupiah(g.bpjsKes)) +
-      baris(labelPph, '-' + rupiah(g.pphTeratur)) +
+      baris(labelPph, nilaiPph(g.pphTeratur)) +
       baris('Gaji bersih', rupiah(g.bersih), 'total') +
       '<div class="p-note">' + g.hariKerja + ' hari kerja · ' + g.hariLembur + ' lembur · ' + g.hariLibur + ' libur (' + g.hariAlfa + ' alfa) · Mode: ' + modeLabel + '</div>' +
     '</div>';
@@ -1192,7 +1199,7 @@ function renderPphData() {
         tr('PPh 21 Desember', rupiah(g.pph), 'sub') +
       '</table>';
   }
-  let catatan = 'Seroja menambahkan estimasi JKK 1,74%, JKM 0,3%, JHT 3,7% dan JP 2% ke dasar pajak; Al Falah tidak. Perusahaan dipilih per bulan. Januari&ndash;November memakai TER; Desember merupakan estimasi gabungan setahun dengan tarif progresif. Jika pindah pemberi kerja, konfirmasi ke payroll. Asumsi belum dikonfirmasi dan bukan perhitungan resmi.';
+  let catatan = 'Seroja menambahkan estimasi JKK 1,74%, JKM 0,3%, JHT 3,7% dan JP 2% ke dasar pajak, serta memakai TER bulanan untuk semua bulan termasuk Desember. Al Falah memakai TER Januari&ndash;November lalu rekonsiliasi progresif pada Desember. Perusahaan dipilih per bulan. Jika pindah pemberi kerja, konfirmasi ke payroll. Asumsi belum dikonfirmasi dan bukan perhitungan resmi.';
   if (g.pph === 0) {
     if (!gajiPokok) catatan += ' PPh 21 Rp0 karena gaji pokok (acuan) belum diisi.';
     else if (g.bruto === 0 && g.thr === 0) catatan += ' PPh 21 Rp0 karena belum ada absensi tercatat di bulan ini.';
@@ -1723,7 +1730,7 @@ async function buatPdf(seroja) {
       ['Bruto', rupiah(g.bruto)],
       ['BPJS TK 3%', '-' + rupiah(g.bpjsTk)],
       ['BPJS Kes 1%', '-' + rupiah(g.bpjsKes)],
-      [labelPph, '-' + rupiah(g.pphTeratur)],
+      [labelPph, nilaiPph(g.pphTeratur)],
       ['Gaji bersih', rupiah(g.bersih)]
     ];
     if (g.potonganAbsensi) baris.splice(3, 0, ['Potongan absensi/telat', '-' + rupiah(g.potonganAbsensi)]);

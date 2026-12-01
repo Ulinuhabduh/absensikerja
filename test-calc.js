@@ -353,16 +353,21 @@ const gJan = hitungGaji(setahun, '2026-01', GAJI_POKOK, 'TK/0', '12', {});
 assert.strictEqual(gJan.metode, 'TER');
 assert.strictEqual(gJan.terKategori, 'A');
 assert.ok(Math.abs(gJan.pph - terRate(gJan.brutoPajak, 'A').tarif * gJan.brutoPajak) < 1e-9);
-const gDes = hitungGaji(setahun, '2026-12', GAJI_POKOK, 'TK/0', '12', {});
-assert.strictEqual(gDes.metode, 'rekonsiliasi');
-// Total setahun (TER Jan-Nov + rekonsiliasi Des) harus sama dengan PPh setahun progresif
+const gDesSeroja = hitungGaji(setahun, '2026-12', GAJI_POKOK, 'TK/0', '12', {});
+assert.strictEqual(gDesSeroja.metode, 'TER');
+assert.ok(Math.abs(gDesSeroja.pph - terRate(gDesSeroja.brutoPajak, 'A').tarif * gDesSeroja.brutoPajak) < 1e-9);
+const allAlFalah = {};
+for (let b = 1; b <= 12; b++) allAlFalah['2026-' + String(b).padStart(2, '0')] = 'alfalah';
+const gDesAl = hitungGaji(setahun, '2026-12', GAJI_POKOK, 'TK/0', '12', {}, {}, allAlFalah);
+assert.strictEqual(gDesAl.metode, 'rekonsiliasi');
+// Total setahun Al Falah (TER Jan-Nov + rekonsiliasi Des) harus sama dengan PPh setahun progresif
 let totalPph = 0, totalBruto = 0;
 for (let b = 1; b <= 12; b++) {
-  const gb = hitungGaji(setahun, '2026-' + String(b).padStart(2, '0'), GAJI_POKOK, 'TK/0', '12', {});
+  const gb = hitungGaji(setahun, '2026-' + String(b).padStart(2, '0'), GAJI_POKOK, 'TK/0', '12', {}, {}, allAlFalah);
   totalPph += gb.pph;
   totalBruto += gb.brutoPajak;
 }
-assert.ok(Math.abs(totalBruto - brutoSetahunAktual(setahun, '2026', GAJI_POKOK, '12', {})) < 1e-6);
+assert.ok(Math.abs(totalBruto - brutoSetahunAktual(setahun, '2026', GAJI_POKOK, '12', {}, {}, allAlFalah)) < 1e-6);
 assert.ok(Math.abs(totalPph - pph21Setahun(totalBruto, GAJI_POKOK * 0.03 * 12, 54000000)) < 1e-6);
 
 // Contoh slip: komponen perusahaan hanya menambah dasar pajak, bukan gaji tunai.
@@ -374,11 +379,11 @@ const slipAl = hitungGaji({}, '2026-09', 4245927, 'TK/0', '12', {}, { sel: { '20
 assert.strictEqual(slipAl.tambahanPajak, 0);
 assert.strictEqual(Math.round(slipAl.pph), 28785);
 assert.strictEqual(slipAl.bruto, slip.bruto);
-const campuran = { '2026-09': 'alfalah', '2026-10': 'seroja' };
+const campuran = { '2026-09': 'alfalah', '2026-10': 'seroja', '2026-12': 'alfalah' };
 const desCampuran = hitungGaji({}, '2026-12', 4245927, 'TK/0', '12', {}, { sel: { '2026-09': 5757072, '2026-10': 5757072 } }, campuran);
 assert.strictEqual(desCampuran.brutoTotalSetahun, 5757072 + 6085707);
 assert.ok(Math.abs(desCampuran.sudahPotong - (slipAl.pph + slip.pph)) < 1e-9);
-const berlanjut = { '2026-09': 'alfalah', '2026-11': 'seroja' };
+const berlanjut = { '2026-09': 'alfalah', '2026-11': 'seroja', '2026-12': 'alfalah' };
 const adjBerlaku = { sel: { '2026-08': 5757072, '2026-10': 5757072, '2026-11': 5757072 } };
 assert.strictEqual(Math.round(hitungGaji({}, '2026-08', 4245927, 'TK/0', '12', {}, adjBerlaku, berlanjut).pph), 45643);
 assert.strictEqual(Math.round(hitungGaji({}, '2026-10', 4245927, 'TK/0', '12', {}, adjBerlaku, berlanjut).pph), 28785);
