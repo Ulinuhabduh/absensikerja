@@ -160,8 +160,10 @@ td.num,th.num{text-align:right}
 .auto-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
 .auto-head strong{font-size:.8rem;color:var(--text)}
 .auto-head span{font-size:.68rem;color:var(--muted)}
-.auto-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
-.auto-form .btn{width:auto;min-height:40px;padding:0 14px;font-size:.78rem;white-space:nowrap}
+.auto-mode{margin-bottom:8px}
+.auto-panel{margin-top:8px}
+#autoRegularPanel .schedule-field{max-width:100%}
+#btnAuto{width:100%;min-height:40px;margin-top:8px}
 #jadwalMsg:empty,#autoMsg:empty{display:none}
 .share-block,.danger-zone{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 .share-block .actions{margin:12px 0 0;grid-template-columns:1fr}
@@ -186,7 +188,7 @@ td.num,th.num{text-align:right}
   .table-wrap .jam-warning{color:var(--red);font-weight:700}
   .table-wrap sup{font-size:.7em;line-height:0}
 }
-@media (max-width:359px){.head{margin-bottom:24px}.page-heading{margin-bottom:16px}.card{padding:18px}.card-heading{margin-bottom:14px}.times{gap:6px;margin-bottom:12px}.time{min-height:65px;padding:9px 10px}.time span{margin-bottom:4px}#manualForm .manual-grid,.manual-grid.stack-small{grid-template-columns:minmax(0,1fr)}.auto-form{grid-template-columns:minmax(0,1fr)}.auto-form .btn{width:100%}}
+@media (max-width:359px){.head{margin-bottom:24px}.page-heading{margin-bottom:16px}.card{padding:18px}.card-heading{margin-bottom:14px}.times{gap:6px;margin-bottom:12px}.time{min-height:65px;padding:9px 10px}.time span{margin-bottom:4px}#manualForm .manual-grid,.manual-grid.stack-small{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.btn,.toggle{transition:none}}
 #printArea{display:none;padding:0 8mm}
 #printArea .p-title{text-align:center;font-size:13pt;font-weight:700;letter-spacing:.08em;margin:0 0 3mm}
@@ -321,7 +323,11 @@ td.num,th.num{text-align:right}
     <p class="hint schedule-note">Hari lain biasa bila jadwal diatur; tanpa jadwal ikut status asal. Libur mengosongkan jam.</p>
     <div class="auto-fill">
       <div class="auto-head"><strong>Isi otomatis</strong><span>1 bulan</span></div>
-      <div class="auto-form">
+      <div class="radio-group auto-mode" role="radiogroup" aria-label="Mode pengisian otomatis">
+        <label class="radio-option"><input type="radio" name="autoMode" id="autoRegular" value="regular"><span>Regular</span></label>
+        <label class="radio-option"><input type="radio" name="autoMode" id="autoRc" value="rc"><span>RC</span></label>
+      </div>
+      <div class="auto-panel" id="autoRegularPanel">
         <label class="schedule-field"><span>Roster</span><select id="autoRoster" aria-label="Roster pengisian otomatis">
           <option value="06:00|17:00" selected>06:00–17:00</option>
           <option value="05:30|18:00">05:30–18:00</option>
@@ -330,10 +336,31 @@ td.num,th.num{text-align:right}
           <option value="05:30|16:30">05:30–16:30</option>
           <option value="05:30|17:30">05:30–17:30</option>
         </select></label>
-        <button class="btn masuk" id="btnAuto">Isi bulan ini</button>
       </div>
+      <div class="auto-panel" id="autoRcPanel" hidden>
+        <div class="schedule-columns">
+          <label class="schedule-field"><span>Roster 1</span><select id="rcRoster1" aria-label="Roster RC minggu pertama">
+            <option value="06:00|17:00">06:00–17:00</option>
+            <option value="05:30|18:00">05:30–18:00</option>
+            <option value="17:30|06:00">17:30–06:00</option>
+            <option value="06:00|16:30">06:00–16:30</option>
+            <option value="05:30|16:30">05:30–16:30</option>
+            <option value="05:30|17:30">05:30–17:30</option>
+          </select></label>
+          <label class="schedule-field"><span>Roster 2</span><select id="rcRoster2" aria-label="Roster RC minggu kedua">
+            <option value="06:00|17:00">06:00–17:00</option>
+            <option value="05:30|18:00">05:30–18:00</option>
+            <option value="17:30|06:00">17:30–06:00</option>
+            <option value="06:00|16:30">06:00–16:30</option>
+            <option value="05:30|16:30">05:30–16:30</option>
+            <option value="05:30|17:30">05:30–17:30</option>
+          </select></label>
+        </div>
+        <p class="hint schedule-note">Roster 1 dan Roster 2 bergantian tiap minggu kerja, dipisah hari libur. Roster 1 dipakai pada minggu kerja pertama bulan ini.</p>
+      </div>
+      <button class="btn masuk" id="btnAuto">Isi bulan ini</button>
       <p class="hint" id="autoMsg" role="status"></p>
-      <p class="hint schedule-note">Jam masuk diacak 0–15 menit sebelum roster. Data lama di bulan ini ditimpa.</p>
+      <p class="hint schedule-note" id="autoHint">Jam masuk diacak 0–15 menit sebelum roster. Data lama di bulan ini ditimpa.</p>
     </div>
   </section>
   <section class="card">
@@ -562,6 +589,8 @@ const KEY_THR = 'absensi-harian-thr';
 const KEY_SEL = 'absensi-harian-selisih';
 const KEY_JADWAL = 'absensi-harian-jadwal-mingguan';
 const KEY_PERUSAHAAN = 'absensi-harian-perusahaan-bulanan';
+const KEY_RC = 'absensi-harian-rc';
+const KEY_AUTO_MODE = 'absensi-harian-auto-mode';
 try { localStorage.removeItem('absensi-harian-potongan'); } catch (e) {}
 
 const el = id => document.getElementById(id);
@@ -619,6 +648,25 @@ function validasiPerusahaan(value) {
 }
 let perusahaanBulanan = {};
 try { perusahaanBulanan = validasiPerusahaan(JSON.parse(localStorage.getItem(KEY_PERUSAHAAN) || '{}')); } catch (e) { }
+const ROSTER_LABELS = {
+  '06:00|17:00': '06:00–17:00',
+  '05:30|18:00': '05:30–18:00',
+  '17:30|06:00': '17:30–06:00',
+  '06:00|16:30': '06:00–16:30',
+  '05:30|16:30': '05:30–16:30',
+  '05:30|17:30': '05:30–17:30',
+};
+const ROSTER_VALUES = Object.keys(ROSTER_LABELS);
+function validasiRc(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('pengaturan RC tidak valid');
+  const roster1 = value.roster1 == null ? '06:00|17:00' : value.roster1;
+  const roster2 = value.roster2 == null ? '17:30|06:00' : value.roster2;
+  if (!ROSTER_VALUES.includes(roster1) || !ROSTER_VALUES.includes(roster2)) throw new Error('pengaturan RC tidak valid');
+  return { roster1, roster2 };
+}
+let rc = { roster1: '06:00|17:00', roster2: '17:30|06:00' };
+try { rc = validasiRc(JSON.parse(localStorage.getItem(KEY_RC) || '{}')); } catch (e) { }
+let autoMode = localStorage.getItem(KEY_AUTO_MODE) === 'rc' ? 'rc' : 'regular';
 const HARI_MINGGU = [[1, 'Senin'], [2, 'Selasa'], [3, 'Rabu'], [4, 'Kamis'], [5, 'Jumat'], [6, 'Sabtu'], [0, 'Minggu']];
 const STATUS_MINGGUAN = ['biasa', 'lembur', 'libur'];
 function validasiJadwalMingguan(value) {
@@ -789,6 +837,7 @@ function renderMonth() {
   el('perusahaanAlfalah').checked = perusahaanAktif === 'alfalah';
   el('perusahaanMsg').textContent = '';
   el('autoMsg').textContent = '';
+  syncRcInputs();
   el('monthLabel').textContent = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
   const rows = akumulasiHarian(data, viewMonth, gajiPokok, mode);
@@ -1251,6 +1300,7 @@ function exportData() {
     karyawan,
     jadwal_mingguan: jadwalMingguan,
     perusahaan_bulanan: perusahaanBulanan,
+    rc,
     data,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1385,16 +1435,86 @@ function formatMenit(menit) {
   const m = ((menit % 1440) + 1440) % 1440;
   return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
+function hariLiburRc() {
+  const key = Object.keys(jadwalMingguan).find(k => jadwalMingguan[k] === 'libur');
+  return key === undefined ? null : Number(key);
+}
+function msTanggal(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+function awalMingguKerja(key, hariLibur) {
+  const t = msTanggal(key);
+  const hari = new Date(t).getUTCDay();
+  let back = (hari - hariLibur + 7) % 7;
+  if (back === 0) back = 7;
+  return t - back * 86400000 + 86400000;
+}
+function dasarMingguRc(bulan, hariLibur) {
+  const [y, m] = bulan.split('-').map(Number);
+  const akhir = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  for (let d = 1; d <= akhir; d++) {
+    const key = bulan + '-' + String(d).padStart(2, '0');
+    if (new Date(msTanggal(key)).getUTCDay() !== hariLibur) return awalMingguKerja(key, hariLibur);
+  }
+  return Date.UTC(y, m - 1, 1);
+}
+function syncRcInputs() {
+  el('rcRoster1').value = rc.roster1;
+  el('rcRoster2').value = rc.roster2;
+}
+function syncAutoMode() {
+  const rcAktif = autoMode === 'rc';
+  el('autoRegular').checked = !rcAktif;
+  el('autoRc').checked = rcAktif;
+  el('autoRegularPanel').hidden = rcAktif;
+  el('autoRcPanel').hidden = !rcAktif;
+  syncRcInputs();
+  el('autoHint').textContent = rcAktif
+    ? 'Roster RC bergantian tiap minggu kerja, dipisah hari libur; jam masuk diacak 0–15 menit. Data lama di bulan ini ditimpa.'
+    : 'Jam masuk diacak 0–15 menit sebelum roster. Data lama di bulan ini ditimpa.';
+}
+function simpanRc() {
+  try { localStorage.setItem(KEY_RC, JSON.stringify(rc)); return true; }
+  catch (e) { el('autoMsg').textContent = 'Pengaturan RC gagal disimpan.'; return false; }
+}
+document.querySelectorAll('input[name="autoMode"]').forEach(input => {
+  input.addEventListener('change', () => {
+    if (!input.checked) return;
+    autoMode = input.value;
+    try { localStorage.setItem(KEY_AUTO_MODE, autoMode); } catch (e) { }
+    syncAutoMode();
+  });
+});
+el('rcRoster1').onchange = e => {
+  rc = Object.assign({}, rc, { roster1: e.target.value });
+  simpanRc();
+};
+el('rcRoster2').onchange = e => {
+  rc = Object.assign({}, rc, { roster2: e.target.value });
+  simpanRc();
+};
 function isiOtomatisBulan() {
   const [y, m] = viewMonth.split('-').map(Number);
   const akhir = new Date(y, m, 0).getDate();
-  const [rosterMasuk, rosterKeluar] = el('autoRoster').value.split('|');
   const namaBulan = new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-  if (!rosterMasuk || !rosterKeluar) {
-    el('autoMsg').textContent = 'Roster tidak valid.';
-    return;
+  const modeAktif = autoMode === 'rc' ? 'rc' : 'regular';
+  let rosterTetap = null, hariLibur = null, dasarMinggu = null;
+  if (modeAktif === 'regular') {
+    rosterTetap = el('autoRoster').value.split('|');
+    if (!rosterTetap[0] || !rosterTetap[1]) {
+      el('autoMsg').textContent = 'Roster tidak valid.';
+      return;
+    }
+  } else {
+    hariLibur = hariLiburRc();
+    if (hariLibur === null) {
+      el('autoMsg').textContent = 'Atur hari libur dulu untuk mode RC.';
+      return;
+    }
+    dasarMinggu = dasarMingguRc(viewMonth, hariLibur);
   }
-  if (!confirm('Isi otomatis ' + namaBulan + '? Semua absensi di bulan ini akan ditimpa.')) return;
+  if (!confirm('Isi otomatis ' + namaBulan + ' mode ' + (modeAktif === 'rc' ? 'RC' : 'Regular') + '? Semua absensi di bulan ini akan ditimpa.')) return;
   const sebelum = data;
   const next = {};
   for (const [key, rec] of Object.entries(data)) {
@@ -1406,12 +1526,17 @@ function isiOtomatisBulan() {
     if (status === 'libur') {
       next[key] = { libur: true, ket: null };
     } else {
+      let roster = rosterTetap;
+      if (modeAktif === 'rc') {
+        const minggu = Math.round((awalMingguKerja(key, hariLibur) - dasarMinggu) / (7 * 86400000));
+        roster = (minggu % 2 === 0 ? rc.roster1 : rc.roster2).split('|');
+      }
       const variasi = Math.floor(Math.random() * 16);
       next[key] = {
-        masuk: formatMenit(toMinutes(rosterMasuk) - variasi),
-        keluar: rosterKeluar,
-        jadwalMasuk: rosterMasuk,
-        jadwalKeluar: rosterKeluar,
+        masuk: formatMenit(toMinutes(roster[0]) - variasi),
+        keluar: roster[1],
+        jadwalMasuk: roster[0],
+        jadwalKeluar: roster[1],
         lembur: status === 'lembur',
         libur: false,
         ket: null,
@@ -1426,7 +1551,7 @@ function isiOtomatisBulan() {
     return;
   }
   render();
-  el('autoMsg').textContent = 'Terisi ' + akhir + ' tanggal ' + namaBulan + '.';
+  el('autoMsg').textContent = 'Terisi ' + akhir + ' tanggal ' + namaBulan + ' (' + (modeAktif === 'rc' ? 'RC' : 'Regular') + ').';
 }
 el('btnAuto').onclick = isiOtomatisBulan;
 
@@ -1903,7 +2028,7 @@ el('btnExport').onclick = exportData;
 
 el('btnUserBaru').onclick = () => {
   if (!confirm('Hapus SEMUA data di browser ini dan mulai dari kosong?\n\nAbsensi, gaji pokok, THR, data karyawan, dan jadwal mingguan akan hilang. Unduh backup JSON dulu kalau perlu.')) return;
-  [KEY, KEY_GAJI, KEY_PTKP, KEY_HIDE, KEY_KARYAWAN, KEY_MODE, KEY_THR, KEY_SEL, KEY_JADWAL, KEY_PERUSAHAAN, 'absensi-harian-potongan'].forEach(k => localStorage.removeItem(k));
+  [KEY, KEY_GAJI, KEY_PTKP, KEY_HIDE, KEY_KARYAWAN, KEY_MODE, KEY_THR, KEY_SEL, KEY_JADWAL, KEY_PERUSAHAAN, KEY_RC, KEY_AUTO_MODE, 'absensi-harian-potongan'].forEach(k => localStorage.removeItem(k));
   data = {};
   gajiPokok = 0;
   ptkp = 'TK/0';
@@ -1912,6 +2037,8 @@ el('btnUserBaru').onclick = () => {
   karyawan = { nama: '', noid: '', dept: '', kerja: '' };
   jadwalMingguan = {};
   perusahaanBulanan = {};
+  rc = { roster1: '06:00|17:00', roster2: '17:30|06:00' };
+  autoMode = 'regular';
   mode = '12';
   tersembunyi = false;
   viewMonth = todayKey().slice(0, 7);
@@ -1931,6 +2058,7 @@ el('btnUserBaru').onclick = () => {
   el('jadwalLembur').value = '';
   loadKaryawan();
   renderJadwalMingguan();
+  syncAutoMode();
   syncHideButton();
   render();
   el('backupMsg').textContent = 'Data dikosongkan. Siap dipakai user baru.';
@@ -1948,16 +2076,20 @@ el('importFile').onchange = async () => {
       ? jadwalSatuHari(validasiJadwalMingguan(parsed.jadwal_mingguan)) : null;
     const perusahaanImpor = parsed && Object.prototype.hasOwnProperty.call(parsed, 'perusahaan_bulanan')
       ? validasiPerusahaan(parsed.perusahaan_bulanan) : null;
+    const rcImpor = parsed && Object.prototype.hasOwnProperty.call(parsed, 'rc')
+      ? validasiRc(parsed.rc) : null;
     const dataSebelumnya = data;
     const tersimpanSebelumnya = localStorage.getItem(KEY);
     const jadwalSebelumnya = localStorage.getItem(KEY_JADWAL);
     const perusahaanSebelumnya = localStorage.getItem(KEY_PERUSAHAAN);
+    const rcSebelumnya = localStorage.getItem(KEY_RC);
     let n, absensiDiubah = false;
     try {
       n = importData(parsed);
       absensiDiubah = true;
       if (jadwalImpor !== null) localStorage.setItem(KEY_JADWAL, JSON.stringify(jadwalImpor));
       if (perusahaanImpor !== null) localStorage.setItem(KEY_PERUSAHAAN, JSON.stringify(perusahaanImpor));
+      if (rcImpor !== null) localStorage.setItem(KEY_RC, JSON.stringify(rcImpor));
     } catch (e) {
       data = dataSebelumnya;
       if (absensiDiubah) {
@@ -1966,6 +2098,7 @@ el('importFile').onchange = async () => {
           else localStorage.setItem(KEY, tersimpanSebelumnya);
           if (jadwalImpor !== null && localStorage.getItem(KEY_JADWAL) !== jadwalSebelumnya) { if (jadwalSebelumnya === null) localStorage.removeItem(KEY_JADWAL); else localStorage.setItem(KEY_JADWAL, jadwalSebelumnya); }
           if (perusahaanImpor !== null && localStorage.getItem(KEY_PERUSAHAAN) !== perusahaanSebelumnya) { if (perusahaanSebelumnya === null) localStorage.removeItem(KEY_PERUSAHAAN); else localStorage.setItem(KEY_PERUSAHAAN, perusahaanSebelumnya); }
+          if (rcImpor !== null && localStorage.getItem(KEY_RC) !== rcSebelumnya) { if (rcSebelumnya === null) localStorage.removeItem(KEY_RC); else localStorage.setItem(KEY_RC, rcSebelumnya); }
         } catch (rollbackError) {
           throw new Error('penyimpanan gagal dan data sebelumnya tidak dapat dipulihkan; gunakan backup');
         }
@@ -1973,6 +2106,10 @@ el('importFile').onchange = async () => {
       throw e;
     }
     if (perusahaanImpor !== null) perusahaanBulanan = perusahaanImpor;
+    if (rcImpor !== null) {
+      rc = rcImpor;
+      syncRcInputs();
+    }
     if (jadwalImpor !== null) {
       jadwalMingguan = jadwalImpor;
       renderJadwalMingguan();
@@ -2038,6 +2175,7 @@ el('selPtkp').value = ptkp;
 el('gajiCard').hidden = gajiPokok > 0;
 loadKaryawan();
 renderJadwalMingguan();
+syncAutoMode();
 syncHideButton();
 window.addEventListener('hashchange', () => renderPage(true));
 renderPage(false);

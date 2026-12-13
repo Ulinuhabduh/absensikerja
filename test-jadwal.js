@@ -105,8 +105,9 @@ async function testDiBrowser() {
     el('manCancel').click();
   }
   function ujiIsiOtomatis() {
-    const dataLama = data, jadwalLama = jadwalMingguan, viewLama = viewMonth;
+    const dataLama = data, jadwalLama = jadwalMingguan, viewLama = viewMonth, rcLama = rc, modeLama = autoMode;
     const simpanData = localStorage.getItem(KEY), simpanJadwal = localStorage.getItem(KEY_JADWAL);
+    const simpanRc = localStorage.getItem(KEY_RC), simpanMode = localStorage.getItem(KEY_AUTO_MODE);
     const konfirmasi = window.confirm;
     window.confirm = () => true;
     pilih(0, 'libur');
@@ -124,11 +125,47 @@ async function testDiBrowser() {
     el('autoRoster').value = '05:30|18:00';
     el('btnAuto').click();
     cek(data['2026-12-02'].jadwalMasuk === '05:30' && data['2026-12-02'].masuk >= '05:15' && data['2026-12-02'].masuk <= '05:30' && data['2026-12-02'].keluar === '18:00', 'roster pilihan tidak dipakai');
-    data = dataLama; jadwalMingguan = jadwalLama; viewMonth = viewLama;
+
+    el('autoRc').checked = true;
+    el('autoRc').dispatchEvent(new Event('change'));
+    el('rcRoster1').value = '17:30|06:00';
+    el('rcRoster1').dispatchEvent(new Event('change'));
+    el('rcRoster2').value = '05:30|18:00';
+    el('rcRoster2').dispatchEvent(new Event('change'));
+    el('btnAuto').click();
+    cek(data['2026-12-01'].jadwalMasuk === '17:30' && data['2026-12-07'].jadwalMasuk === '05:30' && data['2026-12-14'].jadwalMasuk === '17:30' && data['2026-12-21'].jadwalMasuk === '05:30' && data['2026-12-28'].jadwalMasuk === '17:30', 'roster RC tidak bergantian');
+    cek(data['2026-12-22'].keluar === '18:00' && data['2026-12-29'].keluar === '06:00', 'jam keluar RC salah');
+    cek(data['2026-12-01'].masuk >= '17:15' && data['2026-12-01'].masuk <= '17:30' && data['2026-12-07'].masuk >= '05:15' && data['2026-12-07'].masuk <= '05:30', 'variasi RC salah');
+    cek(el('autoMsg').textContent.includes('(RC)'), 'pesan mode RC tidak muncul');
+
+    // Pola Carles: libur Senin, minggu kerja mulai Selasa, roster bergantian.
+    viewMonth = '2026-11';
+    pilih(1, 'libur');
+    pilih(2, 'lembur');
+    rc = { roster1: '05:30|18:00', roster2: '17:30|06:00' };
+    syncRcInputs();
+    el('btnAuto').click();
+    cek(data['2026-11-01'].jadwalMasuk === '05:30' && data['2026-11-03'].jadwalMasuk === '17:30' && data['2026-11-10'].jadwalMasuk === '05:30' && data['2026-11-17'].jadwalMasuk === '17:30' && data['2026-11-24'].jadwalMasuk === '05:30', 'pola RC libur Senin salah');
+    cek(data['2026-11-02'].libur && data['2026-11-09'].libur && data['2026-11-03'].lembur, 'status RC libur Senin salah');
+
+    // Pola Suyatno: libur Selasa, minggu kerja mulai Rabu, roster bergantian.
+    viewMonth = '2026-11';
+    pilih(2, 'libur');
+    pilih(1, 'lembur');
+    rc = { roster1: '17:30|06:00', roster2: '05:30|18:00' };
+    syncRcInputs();
+    el('btnAuto').click();
+    cek(data['2026-11-01'].jadwalMasuk === '17:30' && data['2026-11-04'].jadwalMasuk === '05:30' && data['2026-11-11'].jadwalMasuk === '17:30' && data['2026-11-18'].jadwalMasuk === '05:30' && data['2026-11-25'].jadwalMasuk === '17:30', 'pola RC libur Selasa salah');
+    cek(data['2026-11-03'].libur && data['2026-11-10'].libur && data['2026-11-02'].lembur, 'status RC libur Selasa salah');
+
+    data = dataLama; jadwalMingguan = jadwalLama; viewMonth = viewLama; rc = rcLama; autoMode = modeLama;
     if (simpanData === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, simpanData);
     if (simpanJadwal === null) localStorage.removeItem(KEY_JADWAL); else localStorage.setItem(KEY_JADWAL, simpanJadwal);
+    if (simpanRc === null) localStorage.removeItem(KEY_RC); else localStorage.setItem(KEY_RC, simpanRc);
+    if (simpanMode === null) localStorage.removeItem(KEY_AUTO_MODE); else localStorage.setItem(KEY_AUTO_MODE, simpanMode);
     window.confirm = konfirmasi;
     renderJadwalMingguan();
+    syncAutoMode();
     render();
   }
   async function impor(payload) {
@@ -300,6 +337,9 @@ async function testDiBrowser() {
     cek(el('jadwalMsg').textContent.includes('tidak dapat disimpan'), 'kesalahan penyimpanan tidak ditampilkan');
 
     const buatUrl = URL.createObjectURL, cabutUrl = URL.revokeObjectURL, klik = HTMLAnchorElement.prototype.click;
+    rc = { roster1: '17:30|06:00', roster2: '05:30|18:00' };
+    localStorage.setItem(KEY_RC, JSON.stringify(rc));
+    syncRcInputs();
     let blob;
     URL.createObjectURL = value => { blob = value; return 'blob:test'; };
     URL.revokeObjectURL = () => {};
@@ -311,14 +351,16 @@ async function testDiBrowser() {
     const backup = JSON.parse(await blob.text());
     cek(backup.jadwal_mingguan['0'] === 'libur' && backup.jadwal_mingguan['6'] === 'lembur', 'backup tidak menyimpan jadwal');
     cek(backup.perusahaan_bulanan && typeof backup.perusahaan_bulanan === 'object', 'backup tidak menyimpan perusahaan');
+    cek(backup.rc && backup.rc.roster1 === '17:30|06:00' && backup.rc.roster2 === '05:30|18:00', 'backup tidak menyimpan roster RC');
     pilih(0, 'lembur');
     await impor(backup);
     cek(el('backupMsg').textContent.includes('berhasil diimport'), 'import backup gagal');
     cek(jadwalMingguan['0'] === 'libur' && teksJadwal(0).includes('Minggu · Libur'), 'jadwal backup tidak dipulihkan');
     cek(JSON.parse(localStorage.getItem(KEY_JADWAL))['0'] === 'libur', 'jadwal import tidak tersimpan');
+    cek(rc.roster1 === '17:30|06:00' && JSON.parse(localStorage.getItem(KEY_RC)).roster2 === '05:30|18:00', 'roster RC backup tidak dipulihkan');
 
     await impor({ data: { '2026-09-01': { masuk: '06:00', keluar: '17:00' } } });
-    cek(el('backupMsg').textContent.includes('berhasil diimport') && jadwalMingguan['0'] === 'libur', 'backup lama tidak kompatibel');
+    cek(el('backupMsg').textContent.includes('berhasil diimport') && jadwalMingguan['0'] === 'libur' && rc.roster1 === '17:30|06:00', 'backup lama tidak kompatibel');
     await impor({ data: { '2026-09-01': { masuk: '06:00', keluar: '17:00' } }, perusahaan_bulanan: { '2026-09': 'alfalah' } });
     cek(perusahaanBulanan['2026-09'] === 'alfalah' && JSON.parse(localStorage.getItem(KEY_PERUSAHAAN))['2026-09'] === 'alfalah', 'perusahaan backup tidak dipulihkan');
     await impor({ data: { '2026-09-01': { masuk: '06:00', keluar: '17:00' } } });
@@ -350,6 +392,7 @@ async function testDiBrowser() {
     el('btnUserBaru').click();
     cek(localStorage.getItem(KEY_JADWAL) === null && Object.keys(jadwalMingguan).length === 0, 'user baru tidak menghapus jadwal');
     cek(localStorage.getItem(KEY_PERUSAHAAN) === null && !Object.keys(perusahaanBulanan).length, 'user baru tidak menghapus perusahaan');
+    cek(localStorage.getItem(KEY_RC) === null && rc.roster1 === '06:00|17:00' && rc.roster2 === '17:30|06:00', 'user baru tidak menghapus roster RC');
     cek(el('jadwalLibur').value === '' && el('jadwalLembur').value === '', 'pilihan jadwal tidak direset');
     hasil('pass', 'Jadwal mingguan, salin, backup, dan reset berhasil.');
   } catch (e) {
