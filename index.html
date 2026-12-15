@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f7f5">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="logo-mark.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Absensi Harian</title>
 <style>
@@ -22,8 +23,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 main{max-width:640px;margin:0 auto;padding:22px 16px calc(126px + env(safe-area-inset-bottom,0px))}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand-mark{display:grid;place-items:center;width:42px;height:42px;flex:none;background:var(--green-dark);border-radius:14px;color:#fff;box-shadow:0 5px 14px rgba(7,91,78,.16)}
-.brand-mark svg,.section-icon svg,.btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.brand-mark{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:#fff;overflow:hidden;box-shadow:0 5px 14px rgba(7,91,78,.16)}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.section-icon svg,.btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .head h1{margin:0;color:var(--text);font-size:.95rem;line-height:1.2;letter-spacing:-.02em}
 .brand-subtitle{display:block;margin-top:3px;color:var(--muted);font-size:.68rem;font-weight:600}
 .ghost{min-height:38px;background:rgba(255,255,255,.8);border:1px solid #d5e5df;border-radius:12px;padding:8px 11px;font-size:.72rem;font-weight:700;color:var(--green-dark);cursor:pointer;white-space:nowrap}
@@ -246,7 +248,7 @@ td.num,th.num{text-align:right}
 <main>
   <div class="head">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></div>
+      <div class="brand-mark" aria-hidden="true"><img src="logo-mark.png" alt="" width="42" height="42"></div>
       <div><h1>Absensi Harian</h1><span class="brand-subtitle">Catatan kerja pribadi</span></div>
     </div>
     <button class="ghost" id="btnHide" aria-label="Sembunyikan atau tampilkan angka absensi dan gaji" aria-pressed="false">Sembunyikan</button>
