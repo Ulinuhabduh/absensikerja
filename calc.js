@@ -31,9 +31,10 @@ function jamLemburPenuh(jam) {
 // (kehadiran tetap wajib ada finger). Istirahat selalu 1 jam; shift malam
 // (keluar < masuk) dianggap lewat tengah malam. Param mode diabaikan.
 // Hari biasa: OT = durasi - 8; hari Lembur: seluruh durasi kerja.
-// Telat memotong OT lebih dulu; bila telat melebihi OT, sisanya memotong
-// upah harian. Hasil tanpa telat tetap dibulatkan ke 0,5; hasil dengan telat
-// memakai pecahan dua desimal seperti contoh payroll (2 jam - 10 mnt -> 3,16).
+// Telat dan pulang awal memotong OT lebih dulu; bila melebihi OT, sisanya
+// memotong upah harian. Hasil tanpa potongan tetap dibulatkan ke 0,5; hasil
+// dengan potongan memakai pecahan dua desimal seperti contoh payroll
+// (2 jam - 10 mnt -> 3,16).
 const bulatSetengah = j => Math.round(j * 2) / 2;
 
 // Durasi kerja = selisih jam − 1 jam istirahat.
@@ -56,25 +57,35 @@ function menitTelat(rec) {
   return selisih > 0 ? selisih : 0;
 }
 
-// Jam lembur mentah sebelum dikonversi tarif dan sebelum dipotong telat.
+// Menit pulang awal terhadap roster. Shift malam (keluar <= masuk) dihitung
+// lewat tengah malam; keluar sebelum jam masuk dianggap keesokan harinya.
+function menitPulangAwal(rec) {
+  if (!rec || rec.libur || !rec.masuk || !rec.keluar || !rec.jadwalMasuk || !rec.jadwalKeluar) return 0;
+  const jMasuk = toMinutes(rec.jadwalMasuk);
+  const jKeluar = toMinutes(rec.jadwalKeluar);
+  let keluar = toMinutes(rec.keluar);
+  if (keluar < jMasuk) keluar += 24 * 60;
+  const target = jKeluar <= jMasuk ? jKeluar + 24 * 60 : jKeluar;
+  const selisih = target - keluar;
+  return selisih > 0 ? selisih : 0;
+}
+
+// Jam lembur mentah sebelum dikonversi tarif dan sebelum dipotong disiplin.
 function jamLemburMentah(rec) {
   if (!rec || rec.libur || !rec.masuk || !rec.keluar) return 0;
   const kerja = durasiKerja(...jamAcuan(rec));
   if (kerja <= 0) return 0;
   if (rec.lembur) return kerja;
-  // ponytail: pulang awal di hari normal -> kelebihan jam tak diakui, fix 3,5 (coba dari slip Mar 2026)
-  const dd = infoDisiplin(rec);
-  if (dd && dd.awal) return 2;
   return Math.max(0, kerja - JAM_KERJA_SEHARI);
 }
 
 function jamLemburHari(rec, mode) {
   const mentah = jamLemburMentah(rec);
   if (mentah <= 0) return 0;
-  const telat = menitTelat(rec) / 60;
-  const sisa = Math.max(0, mentah - telat);
+  const potong = menitDisiplin(rec) / 60;
+  const sisa = Math.max(0, mentah - potong);
   if (sisa <= 0) return 0;
-  if (telat > 0) {
+  if (potong > 0) {
     const dasar = Math.floor(sisa * 100 + 1e-9) / 100;
     const hasil = rec.lembur ? jamLemburPenuh(dasar) : jamLemburNormal(dasar);
     return Math.floor(hasil * 100 + 1e-9) / 100;
@@ -82,12 +93,12 @@ function jamLemburHari(rec, mode) {
   return bulatSetengah(rec.lembur ? jamLemburPenuh(sisa) : jamLemburNormal(sisa));
 }
 
-// Sisa telat setelah lembur habis memotong upah harian (tarif per jam).
-function potonganTelatHari(rec, gajiPokok) {
+// Sisa potongan setelah lembur habis memotong upah harian (tarif per jam).
+function potonganDisiplinHari(rec, gajiPokok) {
   if (!gajiPokok || !rec || rec.libur || !rec.masuk || !rec.keluar) return 0;
-  const telat = menitTelat(rec) / 60;
-  if (telat <= 0) return 0;
-  const lebih = telat - jamLemburMentah(rec);
+  const potong = menitDisiplin(rec) / 60;
+  if (potong <= 0) return 0;
+  const lebih = potong - jamLemburMentah(rec);
   return lebih > 0 ? lebih * upahPerJam(gajiPokok) : 0;
 }
 
@@ -96,12 +107,18 @@ function potonganTelatHari(rec, gajiPokok) {
 function infoDisiplin(rec) {
   if (!rec || rec.libur || !rec.masuk || !rec.keluar || !rec.jadwalMasuk || !rec.jadwalKeluar) return null;
   const telat = menitTelat(rec);
-  const awal = toMinutes(rec.jadwalKeluar) - toMinutes(rec.keluar);
+  const awal = menitPulangAwal(rec);
   const o = {
     telat,
     awal: awal > TOLERANSI_MENIT ? awal : 0,
   };
   return (o.telat || o.awal) ? o : null;
+}
+
+// Total menit yang memotong lembur/upah: telat + pulang awal (setelah toleransi).
+function menitDisiplin(rec) {
+  const d = infoDisiplin(rec);
+  return d ? d.telat + d.awal : 0;
 }
 
 // Validasi rekaman dari file import: hanya terima bentuk yang dikenal
@@ -144,7 +161,7 @@ function upahPerJam(gajiPokok) {
 function pendapatanHari(rec, gajiPokok, mode) {
   if (!rec || rec.libur) return 0;
   if (!rec.masuk || !rec.keluar) return 0;
-  return Math.max(0, gajiPokok / PEMBAGI_POTONGAN - potonganTelatHari(rec, gajiPokok)) + jamLemburHari(rec, mode) * upahPerJam(gajiPokok);
+  return Math.max(0, gajiPokok / PEMBAGI_POTONGAN - potonganDisiplinHari(rec, gajiPokok)) + jamLemburHari(rec, mode) * upahPerJam(gajiPokok);
 }
 
 // Ringkasan bulanan model harian akumulatif:
@@ -154,7 +171,7 @@ function pendapatanHari(rec, gajiPokok, mode) {
 // Alfa (libur + ket alfa) memotong 1/21 per hari walau sudah cap;
 // libur/izin/sakit = 0. potonganOverride = koreksi manual (dipakai tes).
 function ringkasanBulan(data, bulan, gajiPokok, mode, potonganOverride) {
-  let jam = 0, hariKerja = 0, hariLembur = 0, hariLibur = 0, hariAlfa = 0, hariIzin = 0, hariSakit = 0, potonganTelat = 0;
+  let jam = 0, hariKerja = 0, hariLembur = 0, hariLibur = 0, hariAlfa = 0, hariIzin = 0, hariSakit = 0, potonganDisiplin = 0;
   for (const [tgl, rec] of Object.entries(data)) {
     if (!tgl.startsWith(bulan)) continue;
     if (rec.libur) {
@@ -165,7 +182,7 @@ function ringkasanBulan(data, bulan, gajiPokok, mode, potonganOverride) {
       continue;
     }
     if (!rec.masuk || !rec.keluar) continue;
-    potonganTelat += potonganTelatHari(rec, gajiPokok);
+    potonganDisiplin += potonganDisiplinHari(rec, gajiPokok);
     if (rec.lembur) { hariLembur++; jam += jamLemburHari(rec, mode); continue; }
     hariKerja++;
     jam += jamLemburHari(rec, mode);
@@ -176,7 +193,7 @@ function ringkasanBulan(data, bulan, gajiPokok, mode, potonganOverride) {
   const uangLembur = jam * rate;
   const potAlfa = hariAlfa * gajiPokok / PEMBAGI_POTONGAN;
   const potManual = potonganOverride === undefined ? 0 : Number(potonganOverride) || 0;
-  const pot = potAlfa + potManual + potonganTelat;
+  const pot = potAlfa + potManual + potonganDisiplin;
   const gajiKotor = Math.max(0, gajiHarian - pot);
   return {
     jam, hariKerja, hariLembur, hariLibur, hariAlfa, hariIzin, hariSakit, upahPerJam: rate,
@@ -185,7 +202,7 @@ function ringkasanBulan(data, bulan, gajiPokok, mode, potonganOverride) {
     gajiPokok,
     potonganAlfa: potAlfa,
     potonganManual: potManual,
-    potonganTelat,
+    potonganDisiplin,
     potonganAbsensi: pot,
     gajiKotor,
     total: gajiKotor + uangLembur,
@@ -204,7 +221,7 @@ function akumulasiHarian(data, bulan, gajiPokok, mode) {
     if (rec && !rec.libur && rec.masuk && rec.keluar) {
       const bagian = Math.min(perHari, Math.max(0, gajiPokok - base));
       base += bagian;
-      upah = Math.max(0, bagian - potonganTelatHari(rec, gajiPokok)) + jamLemburHari(rec, mode) * rate;
+      upah = Math.max(0, bagian - potonganDisiplinHari(rec, gajiPokok)) + jamLemburHari(rec, mode) * rate;
       total += upah;
     }
     return { tanggal: k, rec, upah, akumulasi: total };
@@ -417,5 +434,5 @@ function hitungGaji(data, bulan, gajiPokok, ptkp, mode, thrMap, adjMap, perusaha
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { PEMBAGI_JAM, JAM_KERJA_SEHARI, PEMBAGI_POTONGAN, TOLERANSI_MENIT, PTKP, TER, jamLemburNormal, jamLemburPenuh, jamLemburHari, jamLemburMentah, menitTelat, potonganTelatHari, infoDisiplin, bersihkanRekaman, keterangan, upahPerJam, pendapatanHari, ringkasanBulan, akumulasiHarian, kategoriTer, terRate, pph21Setahun, pkpSetahun, rincianLapisan, ambangPajakSetahun, brutoSetahunAktual, pphTerpotongJanNov, hitungGaji, perusahaanUntukBulan };
+  module.exports = { PEMBAGI_JAM, JAM_KERJA_SEHARI, PEMBAGI_POTONGAN, TOLERANSI_MENIT, PTKP, TER, jamLemburNormal, jamLemburPenuh, jamLemburHari, jamLemburMentah, menitTelat, menitPulangAwal, menitDisiplin, potonganDisiplinHari, infoDisiplin, bersihkanRekaman, keterangan, upahPerJam, pendapatanHari, ringkasanBulan, akumulasiHarian, kategoriTer, terRate, pph21Setahun, pkpSetahun, rincianLapisan, ambangPajakSetahun, brutoSetahunAktual, pphTerpotongJanNov, hitungGaji, perusahaanUntukBulan };
 }

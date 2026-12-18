@@ -168,6 +168,26 @@ async function testDiBrowser() {
     syncAutoMode();
     render();
   }
+  function ujiPulangAwal() {
+    const dataLama = data, viewLama = viewMonth, gajiLama = gajiPokok;
+    const gaji = 4245927, rate = gaji / 173;
+    data = {
+      '2026-09-01': { masuk: '06:00', keluar: '16:50', jadwalMasuk: '06:00', jadwalKeluar: '17:00' },
+      '2026-09-02': { masuk: '06:00', keluar: '14:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' },
+      '2026-09-03': { masuk: '17:30', keluar: '05:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }
+    };
+    viewMonth = '2026-09';
+    gajiPokok = gaji;
+    renderMonth();
+    cek(jamLemburHari(data['2026-09-01'], mode) === 3.16, 'pulang awal 10 menit tidak memotong lembur');
+    cek(jamLemburHari(data['2026-09-02'], mode) === 0, 'pulang awal 3 jam masih menghasilkan lembur');
+    cek(jamLemburHari(data['2026-09-03'], mode) === 4.5, 'pulang awal shift malam salah');
+    const g = hitungGaji(data, '2026-09', gaji, ptkp, mode);
+    cek(Math.abs(g.potonganDisiplin - rate) < 1e-9, 'pulang awal tidak memotong upah harian');
+    cek(!el('sumTelatRow').hidden && el('sumTelatRow').textContent.includes('pulang awal'), 'baris potongan pulang awal tidak tampil');
+    data = dataLama; viewMonth = viewLama; gajiPokok = gajiLama;
+    renderMonth();
+  }
   async function impor(payload) {
     const files = new DataTransfer();
     files.items.add(new File([JSON.stringify(payload)], 'backup.json', { type: 'application/json' }));
@@ -217,6 +237,7 @@ async function testDiBrowser() {
       cek(el('jadwalMsg').textContent.includes('Pilih hari') && !Object.keys(jadwalMingguan).length, 'jadwal kosong tersimpan');
       ujiSalinOtomatis();
       ujiIsiOtomatis();
+      ujiPulangAwal();
       const kerja = { masuk: '05:30', keluar: '17:30', jadwalMasuk: '05:30', jadwalKeluar: '17:30' };
       data = { '2026-12-25': kerja };
       save();

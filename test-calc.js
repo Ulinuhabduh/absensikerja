@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { jamLemburNormal, jamLemburPenuh, jamLemburHari, jamLemburMentah, menitTelat, potonganTelatHari, infoDisiplin, bersihkanRekaman, keterangan, upahPerJam, pendapatanHari, ringkasanBulan, akumulasiHarian, pph21Setahun, ambangPajakSetahun, hitungGaji, TER, kategoriTer, terRate, brutoSetahunAktual, perusahaanUntukBulan } = require('./calc.js');
+const { jamLemburNormal, jamLemburPenuh, jamLemburHari, jamLemburMentah, menitTelat, menitPulangAwal, menitDisiplin, potonganDisiplinHari, infoDisiplin, bersihkanRekaman, keterangan, upahPerJam, pendapatanHari, ringkasanBulan, akumulasiHarian, pph21Setahun, ambangPajakSetahun, hitungGaji, TER, kategoriTer, terRate, brutoSetahunAktual, perusahaanUntukBulan } = require('./calc.js');
 
 const GAJI_POKOK = 4245927;
 const rate = GAJI_POKOK / 173;
@@ -53,25 +53,59 @@ assert.strictEqual(jamLemburMentah(telat10), 2);
 assert.strictEqual(menitTelat(telat10), 10);
 assert.strictEqual(jamLemburHari(telat10, '12'), 3.16);
 assert.ok(Math.abs(pendapatanHari(telat10, GAJI_POKOK, '12') - (GAJI_POKOK / 21 + 3.16 * rate)) < 1e-9);
-assert.strictEqual(potonganTelatHari(telat10, GAJI_POKOK), 0);
+assert.strictEqual(potonganDisiplinHari(telat10, GAJI_POKOK), 0);
 // Telat 5 menit tetap dihitung (tanpa toleransi).
 assert.strictEqual(jamLemburHari({ masuk: '06:05', keluar: '17:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 3.32);
 // Telat 3 jam, OT hanya 2 jam -> sisa 1 jam memotong upah harian.
 const telat3 = { masuk: '09:00', keluar: '17:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' };
 assert.strictEqual(jamLemburHari(telat3, '12'), 0);
-assert.ok(Math.abs(potonganTelatHari(telat3, GAJI_POKOK) - rate) < 1e-9);
+assert.ok(Math.abs(potonganDisiplinHari(telat3, GAJI_POKOK) - rate) < 1e-9);
 assert.ok(Math.abs(pendapatanHari(telat3, GAJI_POKOK, '12') - (GAJI_POKOK / 21 - rate)) < 1e-9);
+// Pulang awal memakai aturan yang sama dengan telat: potong lembur lebih
+// dulu, lalu sisa memotong upah harian.
+const awal10 = { masuk: '06:00', keluar: '16:50', jadwalMasuk: '06:00', jadwalKeluar: '17:00' };
+assert.strictEqual(jamLemburMentah(awal10), 2);
+assert.strictEqual(menitPulangAwal(awal10), 10);
+assert.strictEqual(menitDisiplin(awal10), 10);
+assert.strictEqual(jamLemburHari(awal10, '12'), 3.16);
+assert.strictEqual(potonganDisiplinHari(awal10, GAJI_POKOK), 0);
+assert.ok(Math.abs(pendapatanHari(awal10, GAJI_POKOK, '12') - pendapatanHari(telat10, GAJI_POKOK, '12')) < 1e-9);
+// Toleransi pulang awal 5 menit; 6 menit sudah dihitung.
+assert.strictEqual(menitPulangAwal({ masuk: '06:00', keluar: '16:55', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }), 5);
+assert.strictEqual(infoDisiplin({ masuk: '06:00', keluar: '16:55', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }), null);
+assert.strictEqual(jamLemburHari({ masuk: '06:00', keluar: '16:55', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 3.5);
+assert.strictEqual(jamLemburHari({ masuk: '06:00', keluar: '16:54', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 3.3);
+// Pulang awal 3 jam, OT hanya 2 jam -> sisa 1 jam memotong upah harian.
+const awal3 = { masuk: '06:00', keluar: '14:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' };
+assert.strictEqual(jamLemburHari(awal3, '12'), 0);
+assert.ok(Math.abs(potonganDisiplinHari(awal3, GAJI_POKOK) - rate) < 1e-9);
+assert.ok(Math.abs(pendapatanHari(awal3, GAJI_POKOK, '12') - pendapatanHari(telat3, GAJI_POKOK, '12')) < 1e-9);
+// Hari Lembur: pulang awal juga memotong seluruh durasi lembur.
+assert.strictEqual(jamLemburHari({ masuk: '06:00', keluar: '16:00', lembur: true, jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 19);
 // Hari Lembur: telat juga memotong seluruh durasi lembur.
 assert.strictEqual(jamLemburHari({ masuk: '06:10', keluar: '17:00', lembur: true, jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 22.32);
 // Roster separuh tidak memotong dua kali; durasi aktual sudah memasukkan telat.
 assert.strictEqual(menitTelat({ masuk: '06:10', keluar: '17:00', jadwalMasuk: '06:00' }), 0);
-assert.strictEqual(potonganTelatHari({ masuk: '06:10', keluar: '17:00', jadwalMasuk: '06:00' }, GAJI_POKOK), 0);
-// Pulang awal + telat: OT dibatasi 2 jam, lalu telat memotongnya.
-assert.strictEqual(jamLemburHari({ masuk: '17:40', keluar: '05:01', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }, '12'), 3.16);
-
-// Pulang awal di hari normal -> fix 3,5; full-lembur tidak ikut
-assert.strictEqual(jamLemburHari({ masuk: '17:07', keluar: '05:01', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }, '12'), 3.5);
-assert.strictEqual(jamLemburHari({ masuk: '17:12', keluar: '05:24', jadwalMasuk: '17:30', jadwalKeluar: '06:00', lembur: true }, '12'), 29);
+assert.strictEqual(potonganDisiplinHari({ masuk: '06:10', keluar: '17:00', jadwalMasuk: '06:00' }, GAJI_POKOK), 0);
+// Pulang awal + telat: keduanya memotong OT lebih dulu.
+assert.strictEqual(menitDisiplin({ masuk: '06:10', keluar: '16:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }), 70);
+assert.strictEqual(jamLemburHari({ masuk: '06:10', keluar: '16:00', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }, '12'), 1.24);
+// Shift malam: pulang awal dihitung terhadap roster lewat tengah malam.
+const awalMalam = { masuk: '17:30', keluar: '05:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' };
+assert.strictEqual(menitPulangAwal(awalMalam), 60);
+assert.deepStrictEqual(infoDisiplin(awalMalam), { telat: 0, awal: 60 });
+assert.strictEqual(jamLemburHari(awalMalam, '12'), 4.5);
+assert.strictEqual(potonganDisiplinHari(awalMalam, GAJI_POKOK), 0);
+const awalMalamSebelum = { masuk: '17:30', keluar: '23:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' };
+assert.strictEqual(menitPulangAwal(awalMalamSebelum), 420);
+assert.strictEqual(jamLemburHari(awalMalamSebelum, '12'), 0);
+assert.ok(Math.abs(potonganDisiplinHari(awalMalamSebelum, GAJI_POKOK) - 3.5 * rate) < 1e-9);
+// Pulang awal + telat pada shift malam: OT 3,5 jam dikurangi 69 menit.
+assert.strictEqual(jamLemburHari({ masuk: '17:40', keluar: '05:01', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }, '12'), 4.2);
+// Pulang awal tanpa telat pada shift malam: OT 3,5 jam dikurangi 59 menit.
+assert.strictEqual(jamLemburHari({ masuk: '17:07', keluar: '05:01', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }, '12'), 4.52);
+// Pulang awal pada hari Lembur: seluruh durasi dikurangi 36 menit.
+assert.strictEqual(jamLemburHari({ masuk: '17:12', keluar: '05:24', jadwalMasuk: '17:30', jadwalKeluar: '06:00', lembur: true }, '12'), 26.6);
 assert.strictEqual(jamLemburHari({ masuk: '17:29', keluar: '06:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }, '12'), 6.5);
 assert.strictEqual(jamLemburHari({ masuk: '05:12', keluar: '18:03', jadwalMasuk: '05:30', jadwalKeluar: '18:00', lembur: true }, '12'), 29);
 // Roster 05:30-16:30: 10 jam kerja -> OT normal 3,5 atau lembur penuh 23.
@@ -90,6 +124,9 @@ assert.strictEqual(jamLemburHari({ jadwalMasuk: '17:30', jadwalKeluar: '06:00' }
 assert.deepStrictEqual(infoDisiplin({ masuk: '17:07', keluar: '05:01', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }), { telat: 0, awal: 59 });
 assert.deepStrictEqual(infoDisiplin({ masuk: '17:35', keluar: '06:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }), { telat: 5, awal: 0 });
 assert.deepStrictEqual(infoDisiplin({ masuk: '17:36', keluar: '06:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }), { telat: 6, awal: 0 });
+assert.deepStrictEqual(infoDisiplin({ masuk: '06:00', keluar: '16:54', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }), { telat: 0, awal: 6 });
+assert.strictEqual(infoDisiplin({ masuk: '06:00', keluar: '16:55', jadwalMasuk: '06:00', jadwalKeluar: '17:00' }), null);
+assert.deepStrictEqual(infoDisiplin({ masuk: '17:30', keluar: '23:00', jadwalMasuk: '17:30', jadwalKeluar: '06:00' }), { telat: 0, awal: 420 });
 assert.strictEqual(infoDisiplin({ masuk: '17:30', keluar: '06:00' }), null);
 assert.strictEqual(infoDisiplin({ libur: true }), null);
 
@@ -145,17 +182,26 @@ assert.ok(Math.abs(s.uangLembur - rate * 26.5) < 1e-9);
 assert.strictEqual(s.gajiKotor, s.gajiHarian);
 assert.strictEqual(s.potonganAbsensi, 0);
 assert.ok(Math.abs(s.total - (s.gajiHarian + s.uangLembur)) < 1e-9);
-// Telat 3 jam (OT 2 jam habis) memotong 1 jam upah harian dan konsisten di akumulasi.
+// Telat/pulang awal 3 jam (OT 2 jam habis) memotong 1 jam upah harian.
 const sTelat = ringkasanBulan({ '2026-09-01': telat3 }, '2026-09', GAJI_POKOK, '12');
-assert.ok(Math.abs(sTelat.potonganTelat - rate) < 1e-9);
+assert.ok(Math.abs(sTelat.potonganDisiplin - rate) < 1e-9);
 assert.ok(Math.abs(sTelat.gajiKotor - (sTelat.gajiHarian - rate)) < 1e-9);
 assert.ok(Math.abs(sTelat.total - sTelat.gajiKotor) < 1e-9);
 const aTelat = akumulasiHarian({ '2026-09-01': telat3 }, '2026-09', GAJI_POKOK, '12');
 assert.ok(Math.abs(aTelat[0].upah - sTelat.total) < 1e-9);
-// Telat 10 menit tidak memotong upah harian, hanya lembur.
+// Pulang awal 3 jam menghasilkan potongan dan total yang sama dengan telat 3 jam.
+const sAwal = ringkasanBulan({ '2026-09-01': awal3 }, '2026-09', GAJI_POKOK, '12');
+assert.ok(Math.abs(sAwal.potonganDisiplin - rate) < 1e-9);
+assert.ok(Math.abs(sAwal.total - sTelat.total) < 1e-9);
+const aAwal = akumulasiHarian({ '2026-09-01': awal3 }, '2026-09', GAJI_POKOK, '12');
+assert.ok(Math.abs(aAwal[0].upah - sAwal.total) < 1e-9);
+// Telat/pulang awal 10 menit tidak memotong upah harian, hanya lembur.
 const sTelat10 = ringkasanBulan({ '2026-09-01': telat10 }, '2026-09', GAJI_POKOK, '12');
-assert.strictEqual(sTelat10.potonganTelat, 0);
+assert.strictEqual(sTelat10.potonganDisiplin, 0);
 assert.ok(Math.abs(sTelat10.total - (HARIAN + 3.16 * rate)) < 1e-9);
+const sAwal10 = ringkasanBulan({ '2026-09-01': awal10 }, '2026-09', GAJI_POKOK, '12');
+assert.strictEqual(sAwal10.potonganDisiplin, 0);
+assert.ok(Math.abs(sAwal10.total - sTelat10.total) < 1e-9);
 // Sakit diperlakukan seperti izin: termasuk hari libur, tanpa upah atau potongan alfa.
 const dataSakit = { '2026-09-01': { masuk: '06:00', keluar: '17:00' }, '2026-09-02': { libur: true, ket: 'sakit' } };
 const dataIzin = { '2026-09-01': { masuk: '06:00', keluar: '17:00' }, '2026-09-02': { libur: true, ket: 'izin' } };

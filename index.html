@@ -472,7 +472,7 @@ td.num,th.num{text-align:right}
       <div class="row"><span>Gaji harian (<span id="sumHarianKet">0 hari</span>, maks pokok)</span><strong id="sumHarian">Rp0</strong></div>
       <div class="row"><span>Uang lembur (<span id="sumJam">0 jam</span>)</span><strong id="sumUang">Rp0</strong></div>
       <div class="row pot" id="sumPotRow"><span id="sumPotLabel">Potongan</span><strong id="sumPot">-Rp0</strong></div>
-      <div class="row pot" id="sumTelatRow" hidden><span>Potongan telat (setelah lembur)</span><strong id="sumTelat">-Rp0</strong></div>
+      <div class="row pot" id="sumTelatRow" hidden><span>Potongan telat/pulang awal (setelah lembur)</span><strong id="sumTelat">-Rp0</strong></div>
       <div class="manual-grid">
         <label class="full">Selisih / koreksi bulan ini (Rp, negatif bila pengurang)<input type="text" id="selInput" inputmode="numeric" placeholder="0"></label>
       </div>
@@ -497,7 +497,7 @@ td.num,th.num{text-align:right}
       <div class="row pot"><span>BPJS Kesehatan 1%</span><strong id="sumBpjsKes">-Rp0</strong></div>
       <div class="row pot"><span>PPh 21 <em id="sumPphInfo"></em><button class="mini" id="btnPph">penjelasan</button><button class="mini" id="btnPphData">perhitungan pph21</button></span><strong id="sumPph">-Rp0</strong></div>
       <p class="pph-note" id="sumPphNote" hidden></p>
-      <p class="hint info-note">Upah harian = pokok/21 + lembur; total pokok maksimal sebesar gaji pokok. Alfa memotong pokok/21; libur, izin dan sakit tidak menambah upah. Telat memotong lembur lebih dulu; sisanya memotong upah harian. BPJS dihitung dari pokok; PPh dari bruto pajak.</p>
+      <p class="hint info-note">Upah harian = pokok/21 + lembur; total pokok maksimal sebesar gaji pokok. Alfa memotong pokok/21; libur, izin dan sakit tidak menambah upah. Telat/pulang awal memotong lembur lebih dulu; sisanya memotong upah harian. BPJS dihitung dari pokok; PPh dari bruto pajak.</p>
     </div>
   </section>
 
@@ -911,9 +911,9 @@ function renderMonth() {
   el('sumPot').textContent = rahasia('-' + rupiah(potAbsensi));
   el('sumPotLabel').textContent = 'Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)'
     + ((g.potonganManual || 0) !== 0 ? ' + manual' : '');
-  const potTelat = g.potonganTelat || 0;
-  el('sumTelatRow').hidden = !(potTelat !== 0);
-  el('sumTelat').textContent = rahasia('-' + rupiah(potTelat));
+  const potDisiplin = g.potonganDisiplin || 0;
+  el('sumTelatRow').hidden = !(potDisiplin !== 0);
+  el('sumTelat').textContent = rahasia('-' + rupiah(potDisiplin));
   if (document.activeElement !== el('selInput')) el('selInput').value = g.selisih ? formatRibuan(String(g.selisih)) : '';
   el('sumLiburInfo').textContent = g.hariLibur
     ? g.hariLibur + ' hari libur (' + g.hariAlfa + ' alfa, ' + g.hariIzin + ' izin, ' + g.hariSakit + ' sakit). Alfa memotong pokok/21 per hari; libur/izin/sakit = Rp0.'
@@ -1034,14 +1034,14 @@ function renderPrint() {
     '<div class="p-title">ABSENSI HARIAN</div>' +
     blokMetaAbsensi(periode) +
     blokTabelAbsensi(rows) +
-    '<div class="p-note">Kuning = lembur, merah = libur. Telat/pulang awal hanya info.</div>' +
+    '<div class="p-note">Kuning = lembur, merah = libur. Telat/pulang awal memotong lembur lalu upah harian.</div>' +
     '<div class="p-sum">' +
       '<div class="p-sum-title">RINCIAN PERHITUNGAN GAJI</div>' +
       baris('Gaji pokok (acuan, ÷21/hari)', rupiah(g.gajiPokok)) +
       baris('Upah per jam', rupiah(g.upahPerJam)) +
       baris('Gaji harian (' + (g.hariKerja + g.hariLembur) + ' hari, maks pokok)', rupiah(g.gajiHarian)) +
       (((g.potonganAlfa || 0) + (g.potonganManual || 0)) ? baris('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + ((g.potonganManual || 0) !== 0 ? ' + manual' : ''), '-' + rupiah((g.potonganAlfa || 0) + (g.potonganManual || 0))) : '') +
-      ((g.potonganTelat || 0) ? baris('Potongan telat', '-' + rupiah(g.potonganTelat)) : '') +
+      ((g.potonganDisiplin || 0) ? baris('Potongan telat/pulang awal', '-' + rupiah(g.potonganDisiplin)) : '') +
       baris('Gaji kotor (harian - potongan)', rupiah(g.gajiKotor)) +
       baris('Uang lembur (' + angka(g.jam) + ' jam)', rupiah(g.uangLembur)) +
       (g.selisih !== 0 ? baris('Selisih / koreksi', (g.selisih < 0 ? '-' : '+') + rupiah(Math.abs(g.selisih))) : '') +
@@ -1269,7 +1269,7 @@ function renderPphData() {
         tr('Hari tercatat', g.hariKerja + ' hari kerja' + (g.hariLembur ? ' + ' + g.hariLembur + ' hari lembur' : '') + (g.hariLibur ? ' + ' + g.hariLibur + ' libur (' + g.hariAlfa + ' alfa)' : '')) +
         tr('Gaji harian (' + (g.hariKerja + g.hariLembur) + ' hari, maks pokok)', rupiah(g.gajiHarian)) +
         (((g.potonganAlfa || 0) + (g.potonganManual || 0)) ? tr('Potongan alfa (' + g.hariAlfa + ' hari × pokok/21)' + ((g.potonganManual || 0) !== 0 ? ' + manual' : ''), '-' + rupiah((g.potonganAlfa || 0) + (g.potonganManual || 0))) : '') +
-        ((g.potonganTelat || 0) ? tr('Potongan telat', '-' + rupiah(g.potonganTelat)) : '') +
+        ((g.potonganDisiplin || 0) ? tr('Potongan telat/pulang awal', '-' + rupiah(g.potonganDisiplin)) : '') +
         tr('Gaji kotor (harian &minus; potongan)', rupiah(g.gajiKotor)) +
         tr('Uang lembur (' + angka(g.jam) + ' jam)', rupiah(g.uangLembur)) +
         (g.selisih !== 0 ? tr('Selisih / koreksi', (g.selisih < 0 ? '-' : '+') + rupiah(Math.abs(g.selisih))) : '') +
@@ -1860,7 +1860,7 @@ async function buatPdf(seroja) {
       [labelPph, nilaiPph(g.pphTeratur)],
       ['Gaji bersih', rupiah(g.bersih)]
     ];
-    if (g.potonganAbsensi) baris.splice(3, 0, ['Potongan absensi/telat', '-' + rupiah(g.potonganAbsensi)]);
+    if (g.potonganAbsensi) baris.splice(3, 0, ['Potongan absensi/telat/pulang awal', '-' + rupiah(g.potonganAbsensi)]);
     if (g.selisih !== 0) baris.splice(5, 0, ['Selisih / koreksi', rupiah(g.selisih)]);
     if (g.thr > 0) baris.splice(5, 0, ['THR / Bonus', rupiah(g.thr)]);
     const hBox = baris.length * 4.6 + 9;
